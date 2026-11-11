@@ -1,0 +1,77 @@
+@use "mixins" as *;
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  min-width: 20rem;
+  font-family: var(--font-family-sans);
+  font-size: 100%;
+  line-height: var(--line-height-base);
+  color: var(--color-text);
+  background: var(--color-background);
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body { min-width: 20rem; min-height: 100vh; margin: 0; }
+button, input, select, textarea { font: inherit; }
+a { color: var(--color-primary-700); text-underline-offset: 0.2em; }
+:focus-visible { @include focus-visible; }
+
+.skip-link {
+  position: fixed;
+  z-index: 10000;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: #fff;
+  background: var(--color-primary-900);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.page-shell {
+  width: min(100% - 2rem, var(--content-max-width));
+  margin-inline: auto;
+  padding-block: var(--space-12);
+}
+
+.page-shell h1 {
+  margin-block: 0 var(--space-4);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.25;
+}
+
+.page-shell p { max-width: 45rem; margin: 0; color: var(--color-text-muted); }
+
+@include reduced-motion {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (min-width: 48rem) {
+  .page-shell { width: min(100% - 3rem, var(--content-max-width)); }
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+}
