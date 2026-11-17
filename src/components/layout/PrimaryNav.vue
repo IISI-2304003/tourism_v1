@@ -1,10 +1,13 @@
 <script setup>
 import AppIcon from '@/components/common/AppIcon.vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
 
 const items = [
-  { label: '智慧巡查總覽', icon: 'home', current: true },
-  { label: '房源巡查', icon: 'patrol', current: false },
-  { label: '統計分析', icon: 'analysis', current: false },
+  { label: '智慧巡查總覽', icon: 'home', path: '/' },
+  { label: '房源巡查', icon: 'patrol', path: '/inspections' },
+  { label: '統計分析', icon: 'analysis' },
 ]
 </script>
 
@@ -14,15 +17,15 @@ const items = [
       <ul>
         <li v-for="item in items" :key="item.label">
           <RouterLink
-            to="/"
-            :class="['nav-link', { 'nav-link--active': item.current }]"
-            :aria-current="item.current ? 'page' : undefined"
-            :aria-disabled="item.current ? undefined : 'true'"
-            @click="!item.current && $event.preventDefault()"
+            :to="item.path ?? '/'"
+            :class="['nav-link', { 'nav-link--active': route.path === item.path }]"
+            :aria-current="route.path === item.path ? 'page' : undefined"
+            :aria-disabled="item.path ? undefined : 'true'"
+            @click="!item.path && $event.preventDefault()"
           >
             <AppIcon :name="item.icon" />
             <span>{{ item.label }}</span>
-            <span v-if="!item.current" class="sr-only">（功能尚未開放）</span>
+            <span v-if="!item.path" class="sr-only">（功能尚未開放）</span>
           </RouterLink>
         </li>
       </ul>
