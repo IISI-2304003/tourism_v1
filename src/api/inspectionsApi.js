@@ -2,9 +2,10 @@
 // query: keyword/platform/city/district/risk/startDate/endDate/sort/page/pageSize
 // list 回傳 { items: Listing[], total: number }；detail 回傳 Listing。
 // 詳情可選欄位：images: string[]、roomTypes: string[]、price: string | null、sourceUrl: string | null。
-// detail 的 riskComparison 可為 null；有資料時包含 level、summary、explanation、comparisons[]、candidates[]。
-// comparison: key/label/description/status；candidate: id/name/registrationNumber/address/status/url。
-// status 使用 match/partial/mismatch/unavailable；不得由 description 推論狀態或合法性。
+// 基本資訊依前端 PlatformListing 轉換刊登座標、資料取得狀態及計價單位。
+// firstDiscoveredAt 沿用整併房源的首次成功擷取時間，正式回傳欄位待確認。
+// detail.risk 是整併房源的風險；各刊登的 riskComparison 依 PublicationRiskComparison 轉換。
+// 本次比對、各候選的比對及上次有效評估分開保留，由後端提供結果與比對時間。
 const unconfigured = async () => { throw new Error('房源巡查 API 尚未設定。') }
 export const inspectionsApi = {
   // 內部初始化介面：取得伺服器時間／查詢情境；正式 API 配置仍待確認。

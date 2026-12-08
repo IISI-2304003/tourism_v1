@@ -150,6 +150,7 @@ onBeforeUnmount(() => { clearTimeout(closeTimer); dialog.value?.close(); restore
             <footer v-if="activeTab === 'basic'" class="detail-panel__footer">
               <a v-if="sourceUrl" class="source-button" :href="sourceUrl" target="_blank" rel="noopener noreferrer">查看來源網頁 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-6" /></svg><span class="sr-only">（另開新分頁）</span></a>
               <button v-else class="source-button" type="button" disabled title="尚未提供有效的房源來源網址">查看來源網頁 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-6" /></svg></button>
+              <p class="basic-info-notice">以上資訊為巡查取得之資料，實際營業地址、位置及經營者仍須進一步查證。</p>
             </footer>
             <slot name="additional-content" :listing="listing" />
           </template>
@@ -161,6 +162,7 @@ onBeforeUnmount(() => { clearTimeout(closeTimer); dialog.value?.close(); restore
 </template>
 
 <style scoped lang="scss">
+.basic-info-notice { margin: 0.45rem 0 0; color: var(--color-text-muted); font-size: var(--font-size-min); }
 .source-publications { display: grid; gap: 0.25rem; margin-block: 0.5rem; font-size: var(--font-size-min); }
 .source-publications select { width: 100%; min-height: 2rem; padding: 0.25rem; border: 1px solid #dce5ec; border-radius: 0.35rem; color: #273a50; background: #fff; text-overflow: ellipsis; }
 .source-platforms { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }.source-platforms button { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 1.85rem; max-width: 100%; padding: 0.2rem 0.4rem; border: 1px solid #dce5ec; border-radius: 0.35rem; background: #fff; color: #273a50; font-size: var(--font-size-min); cursor: pointer; overflow-wrap: anywhere; }.source-platforms button[aria-pressed="true"] { border-color: #003b82; background: #003b82; color: #fff; }.source-summary { margin: 0.3rem 0; color: #6b7884; font-size: var(--font-size-min); }.property-overall-risk { margin: 0.25rem 0; font-size: 0.85rem; color: #697381; }.property-overall-risk--high { color: #c9343b; }.property-overall-risk--medium { color: #a86200; }.property-overall-risk--low { color: #16834b; }

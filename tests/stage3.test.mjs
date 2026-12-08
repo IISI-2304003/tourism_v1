@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { createInspectionsService } from '../src/services/inspectionsService.js'
 import { createEvidenceService } from '../src/services/evidenceService.js'
 import { inspectionsMock } from '../src/mocks/inspectionQueries.js'
+import { platformListings } from '../src/mocks/inspectionDataset.js'
+import { createMockRegistry } from '../src/mocks/inspectionRisk.js'
 import { fileAvailability, safeWebUrl, evidenceFileUrl } from '../src/features/inspections/evidence.js'
 import { inspectionRecords } from '../src/mocks/inspections.js'
 const inspections = createInspectionsService()
@@ -11,9 +13,10 @@ const recordId = 'inspection-1-1-2'
 
 test('來源刊登資料及風險獨立；整體房源ID、名稱、整體風險不變', async () => {
   const detail = await inspections.detail('listing-1')
-  assert.equal(detail.risk, 'high')
-  assert.equal(detail.riskComparison.level, 'high')
+  assert.equal(detail.risk, 'medium')
+  assert.equal(detail.riskComparison.level, 'medium')
   assert.equal(detail.publications[0].platform, 'Booking.com')
+  assert.equal(detail.publications[0].risk, 'low')
   assert.equal(detail.publications[1].platform, 'Airbnb')
   assert.equal(detail.publications[1].riskComparison.level, 'medium')
   assert.equal(detail.publications[1].riskComparison.assessedAt, detail.publications[1].assessedAt)
@@ -21,17 +24,112 @@ test('來源刊登資料及風險獨立；整體房源ID、名稱、整體風險
   assert.equal(detail.publications[1].address, null)
   assert.notEqual(detail.publications[0].price, detail.publications[1].price)
   assert.notDeepEqual(detail.publications[0].images, detail.publications[1].images)
-  assert.ok(detail.publications[1].riskComparison.comparisons.some(row => row.status === 'pending'))
-  assert.ok(detail.publications[1].riskComparison.candidates[0].matchBasis)
+  assert.deepEqual(detail.publications[1].riskComparison.comparisons.map(row => row.status), ['partial', 'unavailable', 'unavailable'])
+  assert.equal(detail.publications[1].riskComparison.candidates[0].comparisons[0].status, 'partial')
   detail.publications[1].riskComparison.level = 'low'
-  assert.equal((await inspections.detail('listing-1')).risk, 'high')
+  assert.equal((await inspections.detail('listing-1')).risk, 'medium')
   assert.equal((await inspections.detail('listing-1')).publications[1].riskComparison.level, 'medium')
 })
-test('缺少刊登比對時，保留整併評估與代表刊登的比對資料', async () => {
+test('各來源獨立呈現其比對結果', async () => {
   const detail = await inspections.detail('listing-13')
   assert.equal(detail.riskComparison.level, 'medium')
   assert.equal(detail.publications[0].riskComparison.sourceListingId, detail.representativeListingId)
-  assert.equal(detail.publications[1].riskComparison, null)
+  assert.equal(detail.publications[1].riskComparison.sourceListingId, detail.publications[1].id)
+})
+
+test('20 個房源與 24 筆刊登的同版名單、比對結果及整併風險一致', async () => {
+  const { items } = await inspections.query({ pageSize: 100 })
+  const registry = createMockRegistry(platformListings)
+  const order = ['high', 'medium', 'unassessed', 'low']
+  const rules = new Set()
+  const contains = (a, b) => Boolean(a && b && (a.includes(b) || b.includes(a)))
+  const equals = (a, b) => Boolean(a && b && a === b)
+  let publicationCount = 0
+  assert.equal(items.length, 20)
+  for (const item of items) {
+    const detail = await inspections.detail(item.id)
+    const overall = order.find(level => detail.publications.some(publication => publication.risk === level))
+    assert.equal(item.risk, overall, item.id)
+    assert.equal(detail.risk, overall, item.id)
+    assert.equal(detail.riskComparison.level, overall, item.id)
+    for (const publication of detail.publications) {
+      publicationCount++
+      const { candidates, ruleId, level, registryStatus, comparisons, summary, matchedCandidateId } = publication.riskComparison
+      rules.add(ruleId)
+      assert.equal(level, publication.risk, publication.id)
+      assert.equal(summary, publication.riskReason, publication.id)
+      assert.equal(publication.riskComparison.sourceListingId, publication.id)
+      assert.equal(publication.riskComparison.sourcePlatform, publication.platform)
+      assert.deepEqual(comparisons.map(row => row.sourceValue), [publication.name, publication.address, publication.phone])
+      const eligible = registryStatus === 'available' ? [...registry].filter(([, entry]) =>
+        entry.city === publication.city && (contains(entry.name, publication.name) ||
+          equals(entry.address, publication.address) || equals(entry.phone, publication.phone)),
+      ) : []
+      assert.deepEqual(candidates.map(candidate => candidate.id).sort(), eligible.map(([id]) => `${id}-candidate-1`).sort(), publication.id)
+      for (const [id, entry] of eligible) {
+        const candidate = candidates.find(candidate => candidate.id === `${id}-candidate-1`)
+        assert.equal(candidate.registrationNumber, `模擬登記字號 ${id}`)
+        for (const key of ['city', 'name', 'address', 'phone']) assert.equal(candidate[key], entry[key])
+        for (const row of candidate.comparisons) {
+          const original = publication[row.key]
+          const target = entry[row.key]
+          const expected = !original || !target ? 'unavailable'
+            : equals(original, target) ? 'match'
+              : row.key !== 'phone' && contains(original, target) ? 'partial' : 'mismatch'
+          assert.equal(row.status, expected, `${publication.id}/${id}/${row.key}`)
+        }
+      }
+      const selected = candidates.find(candidate => candidate.id === matchedCandidateId)
+      if (matchedCandidateId) assert.ok(selected)
+      assert.deepEqual(comparisons.map(({ key, status }) => ({ key, status })), selected?.comparisons ??
+        ['name', 'address', 'phone'].map(key => ({ key, status: 'unavailable' })))
+      const statuses = comparisons.map(row => row.status)
+      if (ruleId === 'R01') {
+        assert.equal(registryStatus, 'unavailable')
+        assert.equal(publication.riskComparison.comparisonStatus, 'error')
+        assert.ok(new Date(publication.riskComparison.previousAssessment.assessedAt) < new Date(publication.assessedAt))
+        assert.equal(level, 'unassessed')
+        assert.equal(candidates.length, 0)
+      } else {
+        assert.equal(registryStatus, 'available')
+        assert.equal(publication.riskComparison.comparisonStatus, 'completed')
+        if (ruleId === 'R02') {
+          assert.equal(level, 'low')
+          assert.deepEqual(statuses, ['match', 'match', 'unavailable'])
+          assert.deepEqual(candidates.filter(candidate => candidate.comparisons[0].status === 'match' && candidate.comparisons[1].status === 'match').map(candidate => candidate.id), [matchedCandidateId])
+        } else if (ruleId === 'R03') {
+          assert.equal(level, 'high')
+          assert.ok(publication.name && publication.address?.endsWith('號'))
+          assert.equal(candidates.length, 0)
+        } else {
+          assert.equal(ruleId, 'R05')
+          assert.equal(level, 'medium')
+          assert.ok(candidates.every(candidate => candidate.comparisons.some(row => row.status === 'partial')))
+        }
+      }
+    }
+  }
+  assert.equal(publicationCount, 24)
+  assert.deepEqual([...rules].sort(), ['R01', 'R02', 'R03', 'R05'])
+  const corrected = await inspections.detail('listing-10')
+  assert.deepEqual(corrected.publications.map(item => item.risk), ['medium', 'medium'])
+  assert.equal(corrected.risk, 'medium')
+})
+
+test('基本資訊契約區分刊登座標、取得狀態及房源首次發現', async () => {
+  const detail = await inspections.detail('listing-1')
+  const [booking, airbnb] = detail.publications
+  assert.notDeepEqual(booking.publicationCoordinates, detail.coordinates)
+  assert.equal(airbnb.publicationCoordinates, undefined)
+  assert.equal(booking.acquisition.host, 'not_attempted')
+  assert.equal(airbnb.acquisition.address, 'not_obtained')
+  assert.equal(airbnb.acquisition.host, 'obtained')
+  assert.equal(booking.priceUnit, '晚')
+  assert.equal(airbnb.priceUnit, undefined)
+  assert.equal(detail.firstDiscoveredAt, booking.firstDiscoveredAt)
+  assert.notEqual(detail.firstDiscoveredAt, airbnb.firstDiscoveredAt)
+  booking.acquisition.host = 'obtained'
+  assert.equal((await inspections.detail('listing-1')).publications[0].acquisition.host, 'not_attempted')
 })
 
 test('巡查篩選只讀Mock標籤，最新/首次不改派至篩選後第一筆', async () => {

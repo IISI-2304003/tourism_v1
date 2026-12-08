@@ -1,65 +1,118 @@
-import { listings } from './inspections'
+// 固定展示情境與同版名單。候選關聯、欄位結果及風險均由 fixture 明確指定。
+const unavailable = ['unavailable', 'unavailable', 'unavailable']
+const matchAddress = ['match', 'match', 'unavailable']
+const partialAddress = ['match', 'partial', 'unavailable']
+const registry = {
+  'publication-1-1': { city: '臺北市', name: '示範和風旅館', address: '臺北市中山區中正路 14 號', phone: '0912000000', url: 'https://example.com/?demo=lodging-a' },
+  'publication-1-2': { city: '臺北市', name: 'OO精品旅宿', address: '臺北市中山區中正路 12 號', phone: null },
+  'publication-10-1': { city: '高雄市', name: '田野時光', address: '高雄市鼓山區中正路', phone: null },
+  'publication-13-1': { city: '臺中市', name: '漫步旅宿', address: '臺中市和平區中正路', phone: null },
+  'publication-13-2': { city: '臺中市', name: '漫步旅宿（Airbnb示範刊登）', address: '臺中市和平區中正路', phone: null },
+  'publication-22-1': { city: '宜蘭縣', name: '青山民宿', address: '宜蘭縣頭城鎮中正路', phone: null },
+  'publication-22-2': { city: '宜蘭縣', name: '青山民宿（Agoda示範刊登）', address: '宜蘭縣頭城鎮中正路', phone: null },
+}
 
-// 固定展示情境，並非比對演算法、評分公式或合法性判定。
-const scenarios = [
-  {
-    summary: '部分房源資訊與模擬名單資料存在差異，建議巡查時進一步確認。',
-    explanation: '高風險｜建議優先查核',
-    comparisons: [
-      { key: 'registry', label: '合法旅宿名單比對', description: '未找到完全符合資料，仍需進一步確認。', status: 'unavailable' },
-      { key: 'name', label: '房源名稱', description: '與候選旅宿名稱部分相似。', status: 'partial' },
-      { key: 'address', label: '地址資訊', description: '與模擬登記地址不相符。', status: 'mismatch' },
-      { key: 'phone', label: '聯絡電話', description: '尚無足夠的登記電話資料可供比對。', status: 'unavailable' },
-    ],
-    candidates: [
-      { name: '示範旅宿甲（虛構）', registrationNumber: '模擬登記字號 A-001', address: '示範縣市示範路 1 號（虛構地址）', status: 'partial', url: null },
-      { name: '示範旅宿乙（虛構）', registrationNumber: '模擬登記字號 A-002', address: '示範縣市示範路 2 號（虛構地址）', status: 'partial', url: 'https://example.com/?demo=lodging-b' },
-    ],
+const scenarios = {
+  noCandidate: {
+    ruleId: 'R03', level: 'high',
+    reason: '名單正常，已取得房源名稱及完整地址，查無可能對應的合法旅宿。',
   },
-  {
-    summary: '部分資訊相符，另有欄位僅部分相似，需進一步核對原始資料。',
-    explanation: '中風險｜建議補充核對',
-    comparisons: [
-      { key: 'registry', label: '合法旅宿名單比對', description: '找到可能對應的模擬登記資料。', status: 'partial' },
-      { key: 'name', label: '房源名稱', description: '與模擬登記名稱相符。', status: 'match' },
-      { key: 'address', label: '地址資訊', description: '地址部分相似，門牌資訊仍需確認。', status: 'partial' },
-      { key: 'phone', label: '聯絡電話', description: '與模擬登記電話相符。', status: 'match' },
-    ],
-    candidates: [{ name: '示範旅宿丙（虛構）', registrationNumber: '模擬登記字號 B-001', address: '示範縣市示範街 3 號（虛構地址）', status: 'partial', url: null }],
+  partialAddress: {
+    ruleId: 'R05', level: 'medium', statuses: partialAddress,
+    reason: '候選名稱相符，候選地址缺門牌，電話無法比對，仍須查證。',
+    registryEntry: publication => ({ name: publication.name, address: `${publication.city}${publication.district}中正路`, phone: null }),
   },
-  {
-    summary: '此展示樣本的名稱、地址與電話均與模擬登記資訊相符，仍僅供巡查參考。',
-    explanation: '低風險｜保留巡查確認',
-    comparisons: [
-      { key: 'registry', label: '合法旅宿名單比對', description: '找到相符的模擬名單資料。', status: 'match' },
-      { key: 'name', label: '房源名稱', description: '與模擬登記名稱相符。', status: 'match' },
-      { key: 'address', label: '地址資訊', description: '與模擬登記地址相符。', status: 'match' },
-      { key: 'phone', label: '聯絡電話', description: '與模擬登記電話相符。', status: 'match' },
-    ],
-    candidates: [{ name: '示範旅宿丁（虛構）', registrationNumber: '模擬登記字號 C-001', address: '示範縣市示範路 4 號（虛構地址）', status: 'match', url: null }],
+  matchingAddress: {
+    ruleId: 'R02', level: 'low', statuses: matchAddress,
+    reason: '唯一候選的完整地址及名稱相符。候選電話未提供，其餘已知欄位無明確衝突。',
+    registryEntry: publication => ({ name: publication.name, address: publication.address, phone: null }),
   },
+  registryUnavailable: {
+    ruleId: 'R01', level: 'unassessed', registryStatus: 'unavailable', comparisonStatus: 'error',
+    reason: '本次模擬名單無法使用，暫停比對與風險判定。',
+  },
+}
+
+const propertyCases = [
+  'partialAddress', 'partialAddress', 'partialAddress', 'matchingAddress', 'noCandidate', 'noCandidate',
+  'partialAddress', 'partialAddress', 'matchingAddress', 'partialAddress', 'noCandidate', 'partialAddress',
+  'partialAddress', 'matchingAddress', 'noCandidate', 'noCandidate', 'partialAddress', 'partialAddress',
+  'matchingAddress', 'noCandidate', 'registryUnavailable', 'partialAddress', 'partialAddress', 'registryUnavailable',
 ]
-const scenarioByRisk = { high: scenarios[0], medium: scenarios[1], low: scenarios[2] }
-export const riskComparisons = Object.fromEntries(listings.map(listing => {
-  const index = Number(listing.id.split('-').at(-1)) - 1
-  const scenario = listing.risk === 'unassessed' ? {
-    summary: '展示樣本：本次資料不足，尚未評估。', explanation: '未評估｜資料不足',
-    comparisons: ['registry', 'name', 'address', 'phone'].map((key, i) => ({ key, label: ['合法旅宿名單比對', '房源名稱', '地址資訊', '聯絡電話'][i], description: '本次暫無可用比對資料。', status: 'unavailable' })), candidates: [],
-  } : structuredClone(scenarioByRisk[listing.risk])
-  return [listing.id, {
-    ...scenario,
-    level: listing.risk,
-    assessedAt: listing.assessedAt, sourceListingId: listing.representativeListingId, sourcePlatform: listing.platform,
-    rulesVersion: 'mock-only', registryVersion: 'mock-registry',
-    sourceLabel: '臺灣旅宿網（模擬資料）',
-    // 設計稿的展示說明，不參與評分或比對運算。
-    legend: [
-      { level: 'high', text: '高風險：多項資訊不符或無法比對' },
-      { level: 'medium', text: '中風險：部分資訊不符或不完整' },
-      { level: 'low', text: '低風險：資訊相符或差異輕微' },
-      { level: 'unassessed', text: '未評估：本次資料不足或名單異常' },
-    ],
-    // 部分樣本刻意沒有候選資料，展示空資料狀態。
-    candidates: index % 6 === 4 ? [] : scenario.candidates.map((candidate, i) => ({ ...candidate, matchBasis: candidate.matchBasis || '模擬候選關聯；實際比對依據待確認。', id: `${listing.id}-candidate-${i + 1}` })),
-  }]
-}))
+const peerResults = ['partial', 'partial', 'unavailable']
+function incompleteCandidates(primaryId, secondaryId) {
+  return {
+    ...scenarios.partialAddress,
+    reason: '同縣市有兩筆名稱相符或部分相似的候選，兩筆皆缺門牌且電話無法比對，仍須查證。',
+    matches: [[primaryId, partialAddress], [secondaryId, peerResults]],
+  }
+}
+const publicationCases = {
+  'publication-1-1': {
+    ruleId: 'R02', level: 'low',
+    reason: '唯一最高順位候選的完整地址及名稱相符，優先於僅電話相符的候選。該候選電話未提供，其餘已知欄位無明確衝突。',
+    matches: [['publication-1-2', matchAddress], ['publication-1-1', ['mismatch', 'mismatch', 'match']]],
+    matched: 'publication-1-2',
+  },
+  'publication-1-2': {
+    ruleId: 'R05', level: 'medium',
+    reason: '同縣市候選名稱部分相似，刊登未提供地址與電話，無法確認是否為同一旅宿。',
+    matches: [['publication-1-2', ['partial', 'unavailable', 'unavailable']]],
+  },
+  'publication-10-2': {
+    ruleId: 'R05', level: 'medium',
+    reason: '同縣市候選名稱部分相似，候選地址缺門牌，電話無法比對，仍須查證。',
+    matches: [['publication-10-1', peerResults]],
+  },
+  'publication-13-1': incompleteCandidates('publication-13-1', 'publication-13-2'),
+  'publication-13-2': incompleteCandidates('publication-13-2', 'publication-13-1'),
+  'publication-22-1': incompleteCandidates('publication-22-1', 'publication-22-2'),
+  'publication-22-2': incompleteCandidates('publication-22-2', 'publication-22-1'),
+}
+const previousAssessments = {
+  'publication-21-1': { level: 'low', assessedAt: '2026-08-01T10:00:00+08:00' },
+}
+const overallReasons = {
+  'listing-1': 'Booking.com 刊登為低風險，Airbnb 刊登因缺少地址及電話且候選名稱部分相似，整體為中風險。',
+  'listing-10': 'Airbnb 與 Agoda 刊登的候選皆缺完整門牌，兩筆刊登均為中風險。',
+  'listing-13': publicationCases['publication-13-1'].reason,
+  'listing-22': publicationCases['publication-22-1'].reason,
+}
+const fields = ['name', 'address', 'phone']
+const propertyScenario = id => scenarios[propertyCases[Number(id.split('-').at(-1)) - 1]]
+
+export function createMockRegistry(publications) {
+  const entries = new Map(Object.entries(registry))
+  for (const publication of publications) {
+    if (entries.has(publication.id) || publicationCases[publication.id]) continue
+    const entry = propertyScenario(publication.propertyId).registryEntry?.(publication)
+    if (entry) entries.set(publication.id, { city: publication.city, ...entry })
+  }
+  return entries
+}
+
+export function publicationRiskFixture(publication, registryEntries) {
+  const scenario = publicationCases[publication.id] ?? propertyScenario(publication.propertyId)
+  const matches = scenario.matches ?? (scenario.registryEntry ? [[publication.id, scenario.statuses]] : [])
+  const selected = matches.length === 1 ? matches[0] : matches.find(([id]) => id === scenario.matched)
+  const statuses = selected?.[1] ?? unavailable
+  return {
+    level: scenario.level, ruleId: scenario.ruleId, registryStatus: scenario.registryStatus ?? 'available',
+    comparisonStatus: scenario.comparisonStatus ?? 'completed',
+    previousAssessment: previousAssessments[publication.id] ?? null,
+    summary: scenario.reason, sourceLabel: '臺灣旅宿網（模擬資料）',
+    comparisons: fields.map((key, i) => ({ key, status: statuses[i], sourceValue: publication[key] ?? null })),
+    matchedCandidateId: selected ? `${selected[0]}-candidate-1` : null,
+    assessedAt: publication.assessedAt, sourceListingId: publication.id, sourcePlatform: publication.platform,
+    rulesVersion: publication.rulesVersion, registryVersion: publication.registryVersion,
+    candidates: matches.map(([id, results]) => ({
+      id: `${id}-candidate-1`, registrationNumber: `模擬登記字號 ${id}`, url: null, ...registryEntries.get(id),
+      comparisons: fields.map((key, i) => ({ key, status: results[i] })),
+    })),
+  }
+}
+
+export function propertyRiskFixture(propertyId) {
+  const scenario = propertyScenario(propertyId)
+  return { level: scenario.level, summary: overallReasons[propertyId] ?? scenario.reason }
+}

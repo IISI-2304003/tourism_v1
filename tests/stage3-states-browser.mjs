@@ -77,9 +77,12 @@ try {
             const detail = await provider.detail(id);
             if (id === 'listing-1') {
               const representative = detail.publications[0];
+              representative.riskComparison.matchedCandidateId = null;
               detail.publications.unshift({
                 ...representative, id: 'test-older-booking', name: '同平台較早的刊登',
-                inspectedAt: '2026-12-02T10:21:00+08:00', riskComparison: null
+                inspectedAt: '2026-12-02T10:21:00+08:00', riskComparison: null,
+                publicationCoordinates: { latitude: 91, longitude: 121 },
+                acquisition: { address: 'not_attempted', phone: 'not_obtained' }, address: null, phone: null
               });
             }
             return detail;
@@ -115,11 +118,23 @@ try {
   await waitFor("document.querySelector('.detail-overlay[open] .basic-info')")
   assert.equal(await evaluate("document.querySelectorAll('.source-platforms button').length"), 2)
   assert.equal(await evaluate("document.querySelector('.source-publications select').value"), 'publication-1-1')
+  await evaluate("document.getElementById('property-tab-risk').click()")
+  await waitFor("document.querySelectorAll('.candidate-results').length === 2")
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.candidate-results')].map(list => [...list.querySelectorAll('span')].map(status => status.textContent))"), [
+    ['相符', '相符', '無法比對'], ['不相符', '不相符', '相符'],
+  ])
+  assert.ok(await evaluate("document.querySelector('.candidate-context').textContent.includes('各候選')"))
+  assert.ok(await evaluate("[...document.querySelectorAll('.comparison-row .status-badge')].every(badge => badge.textContent === '無法比對')"))
+  await evaluate("document.getElementById('property-tab-basic').click()")
   await evaluate("const sources = document.querySelector('.source-publications select'); sources.value = 'test-older-booking'; sources.dispatchEvent(new Event('change', { bubbles: true }))")
   await waitFor("document.querySelector('.basic-info dd').textContent === '同平台較早的刊登'")
+  assert.equal(await evaluate("document.querySelector('.coordinates__copy')"), null)
+  assert.match(await evaluate("document.querySelector('.acquisition').textContent"), /地址尚未擷取.*聯絡電話未取得.*刊登者（狀態未提供）/s)
   await evaluate("document.getElementById('property-tab-risk').click()")
   await waitFor("document.querySelector('.source-risk')?.textContent.includes('未評估')")
-  assert.equal(await evaluate("document.querySelector('.risk-assessment__body h4').textContent"), '高風險')
+  assert.equal(await evaluate("document.querySelector('.risk-assessment__body h4').textContent"), '中風險')
+  assert.equal(await evaluate("document.querySelector('.risk-comparison .empty-state').textContent"), '目前刊登尚未比對')
+  assert.equal(await evaluate("document.querySelectorAll('.candidate-card').length"), 0)
   await evaluate("document.querySelector('[data-listing-id=publication-1-2]').click(); document.querySelector('[data-listing-id=publication-1-1]').click(); document.getElementById('property-tab-basic').click()")
   await waitFor("document.querySelector('.source-publications select')?.value === 'publication-1-1'")
   await evaluate("document.getElementById('property-tab-history').click()")

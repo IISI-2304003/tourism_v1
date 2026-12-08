@@ -40,7 +40,7 @@ test('Instagram 展示範圍移除，保留其他來源所有原始 ID 及雙向
     assert.equal(detail.risk, publication.risk)
     assert.equal(detail.firstDiscoveredAt, publication.firstDiscoveredAt)
     assert.equal(detail.inspectedAt, publication.inspectedAt)
-    assert.equal(detail.riskComparison.sourceListingId, publication.id)
+    assert.equal(publication.riskComparison.sourceListingId, publication.id)
     const history = await inspections.history({ propertyId: id })
     assert.ok(history.items[0].isLatest)
     assert.ok(history.items.at(-1).isFirstDiscovery)

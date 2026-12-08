@@ -1,12 +1,12 @@
 import { locations, platformCatalog, platformOptions, MOCK_METADATA } from './referenceData.js'
 import { publicationOverrides, recordSnapshotOverrides, recordDisplayOverrides, evidenceFileFixtures } from './inspectionDetailFixtures.js'
+import { createMockRegistry, propertyRiskFixture, publicationRiskFixture } from './inspectionRisk.js'
 
 // 明確指定的合成資料，不代表真實平台房源、座標、整併或風險判定。
 const photos = ['photo-1566073771259-6a8506099945', 'photo-1571896349842-33c89424de2d', 'photo-1449158743715-0a90ebb6d2d8', 'photo-1449844908441-8829872d2607', 'photo-1582719478250-c89cae4dc85b']
 const names = ['OO精品旅宿', '海灣民宿', '山景小屋', '森林小棧', '日光旅宿', '濱海小屋', '池畔假期', '紅屋民宿', '南風旅居', '田野時光', '城市驛站', '山嵐小築', '漫步旅宿', '晴天小院', '綠光民宿', '海風旅店', '星空小屋', '日和旅居', '湖畔山居', '悠然小棧', '晨曦旅宿', '青山民宿', '木屋假期', '暖陽旅店']
 
 const firstDates = ['2026-12-03', '2026-12-02', '2026-11-29', '2026-11-20', '2026-11-10', '2026-09-08', '2026-11-04', '2026-11-03', '2026-10-28', '2026-10-16', '2026-10-04', '2026-09-25', '2026-09-14', '2026-09-05', '2026-08-28', '2026-08-20', '2026-08-12', '2026-08-04', '2026-07-28', '2026-07-21', '2026-07-15', '2026-07-10', '2026-07-05', '2026-07-02']
-const riskFixtures = ['high', 'medium', 'medium', 'low', 'high', 'high', 'medium', 'medium', 'low', 'high', 'high', 'medium', 'medium', 'low', 'high', 'high', 'medium', 'medium', 'low', 'high', 'unassessed', 'medium', 'medium', 'unassessed']
 const syntheticPoints = [[25.0478, 121.5259], [24.8642, 121.8294], [24.2521, 121.0112], [23.7269, 120.7841], [22.6268, 120.2834]]
 const imageUrl = (index, width = 640) => `https://images.unsplash.com/${photos[index % photos.length]}?auto=format&fit=crop&w=${width}&q=80`
 export const properties = []
@@ -48,7 +48,7 @@ names.forEach((name, index) => {
       sourceId: `mock-source-${index + 1}-${sourceIndex + 1}`, sourceUrl: null,
       name: sourceIndex ? `${name}（${platform.name}示範刊登）` : name,
       phone: sourceIndex ? null : base.phone,
-      firstDiscoveredAt: capturedTimes[0], inspectedAt: capturedTimes[2], risk: riskFixtures[index],
+      firstDiscoveredAt: capturedTimes[0], inspectedAt: capturedTimes[2],
       assessedAt: capturedTimes[2], rulesVersion: 'mock-only', registryVersion: 'mock-registry',
       image: sourceIndex ? imageUrl(index + 1) : base.image,
       images: sourceIndex ? [...base.images].reverse() : [...base.images],
@@ -90,16 +90,25 @@ names.forEach((name, index) => {
   }
   first.changeStatus = 'first'
   const representative = activePublications.find(item => item.id === latest.listingId)
-  const { name: representativeName, platform, address, phone, roomTypes, price, sourceUrl, image, images, risk, assessedAt } = representative
+  const { name: representativeName, platform, address, phone, roomTypes, price, sourceUrl, image, images, assessedAt } = representative
+  const { level: risk, summary: riskReason } = propertyRiskFixture(id)
   properties.push({
     ...MOCK_METADATA, ...base, id, propertyId: id, name: representativeName, platform, address, phone, roomTypes, price, sourceUrl, image, images,
     platforms: activePublications.map(item => item.platform), platformIds: activePublications.map(item => item.platformId),
     listingIds: activePublications.map(item => item.id), representativeListingId: representative.id,
     firstDiscoveredAt: first.capturedAt, inspectedAt: latest.capturedAt, risk, assessedAt,
     coordinates: [9, 23].includes(index) ? null : { latitude: point[0] + Math.floor(index / 5) * 0.001, longitude: point[1] + Math.floor(index / 5) * 0.001, precision: 'synthetic' },
-    riskReason: representative.riskReason ?? (risk === 'unassessed' ? '展示樣本：本次資料不足，尚未評估。' : '展示樣本：風險由預先指定資料提供，非前端判定。'),
+    riskReason,
   })
 })
+
+const mockRegistry = createMockRegistry(platformListings)
+for (const publication of platformListings) {
+  const comparison = publicationRiskFixture(publication, mockRegistry)
+  publication.riskComparison = comparison
+  publication.risk = comparison.level
+  publication.riskReason = comparison.summary
+}
 
 // Run 計數僅是 Mock 聚合，不推定排程或正式取得筆數定義。
 export const runs = [...new Set(inspectionRecords.map(record => record.runId))].map(id => {

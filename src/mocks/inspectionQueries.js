@@ -1,7 +1,7 @@
 import { properties, platformListings, inspectionRecords, evidences, runs } from './inspectionDataset.js'
 import { locations, platformOptions, MOCK_METADATA } from './referenceData.js'
-import { riskComparisons } from './inspectionRisk.js'
-import { publicationComparisonOverrides } from './inspectionDetailFixtures.js'
+import { propertyRiskFixture } from './inspectionRisk.js'
+import { publicationBasicInfoFixtures } from './inspectionDetailFixtures.js'
 import { getTaiwanPeriods, taiwanDate } from '../utils/dateTime.js'
 
 const copy = value => structuredClone(value)
@@ -46,24 +46,11 @@ export const inspectionsMock = {
   async detail(id) {
     const property = properties.find(item => item.id === id)
     if (!property) throw new Error('找不到此房源。')
-    const publications = platformListings.filter(item => item.propertyId === id).map(item => {
-      const comparison = publicationComparisonOverrides[item.id]
-        ?? (item.id === property.representativeListingId ? riskComparisons[id] : null)
-      return {
-        ...item,
-        riskComparison: comparison ? {
-          sourceLabel: riskComparisons[id].sourceLabel,
-          ...copy(comparison),
-          level: item.risk,
-          assessedAt: item.assessedAt,
-          rulesVersion: item.rulesVersion,
-          registryVersion: item.registryVersion,
-          sourceListingId: item.id,
-          sourcePlatform: item.platform,
-        } : null,
-      }
-    })
-    return copy({ ...property, publications, riskComparison: riskComparisons[id], metadata: MOCK_METADATA })
+    const publications = platformListings.filter(item => item.propertyId === id).map(item => ({
+      ...item,
+      ...publicationBasicInfoFixtures[item.id],
+    }))
+    return copy({ ...property, publications, riskComparison: propertyRiskFixture(id), metadata: MOCK_METADATA })
   },
   async platforms() { return platformOptions.map(item => item.name) },
   async locations() { return copy(locations) },

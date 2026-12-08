@@ -110,10 +110,10 @@ test('詳情相容欄位、多來源、缺件、深拷貝及紀錄篩選', async
   assert.equal(detail.riskComparison.level, detail.risk)
   assert.equal(detail.publications[1].riskComparison.sourcePlatform, detail.publications[1].platform)
   detail.publications[0].roomTypes.push('MUTATED')
-  detail.riskComparison.comparisons[0].status = 'MUTATED'
+  detail.publications[0].riskComparison.comparisons[0].status = 'MUTATED'
   const again = await inspections.detail('listing-1')
   assert.ok(!again.publications[0].roomTypes.includes('MUTATED'))
-  assert.notEqual(again.riskComparison.comparisons[0].status, 'MUTATED')
+  assert.notEqual(again.publications[0].riskComparison.comparisons[0].status, 'MUTATED')
   const history = await inspections.history({ propertyId: detail.id, changesOnly: true })
   assert.ok(history.items.length > 0 && history.items.every(item => item.isChanged && item.changeStatus === 'changed'))
   const evidence = await inspections.evidence(history.items[0].evidenceId)
@@ -122,7 +122,7 @@ test('詳情相容欄位、多來源、缺件、深拷貝及紀錄篩選', async
   assert.ok(evidence.files.html.missingReason)
   const unknown = await inspections.detail('listing-21')
   assert.equal(unknown.riskComparison.level, 'unassessed')
-  assert.equal(unknown.riskComparison.candidates.length, 0)
+  assert.equal(unknown.publications[0].riskComparison.candidates.length, 0)
   await assert.rejects(inspections.detail('missing'))
   await assert.rejects(inspections.evidence('missing'))
 })

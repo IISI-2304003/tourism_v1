@@ -1,7 +1,7 @@
 /** 前端內部顯示契約；非正式後端 DTO、平台範圍或判定規則。 */
 export const COUNT_UNITS = Object.freeze({ property: '個', publication: '筆', inspection: '筆', run: '筆' })
 export const RISK_LABELS = Object.freeze({ high: '高風險', medium: '中風險', low: '低風險', unassessed: '未評估' })
-export const COMPARISON_STATUSES = Object.freeze(['match', 'partial', 'mismatch', 'unavailable', 'pending'])
+export const COMPARISON_STATUSES = Object.freeze(['match', 'partial', 'mismatch', 'unavailable'])
 export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行中', COMPLETED: '已完成', FAILED: '失敗', CANCELLED: '已取消' })
 
 /**
@@ -25,6 +25,43 @@ export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行
  * @property {string|null} sourceUrl
  * @property {string} firstDiscoveredAt 該刊登首次成功時間，不取代整併房源首次發現時間
  * @property {RiskLevel} risk 已提供的個別風險
+ * @property {PublicationRiskComparison|null} [riskComparison] 本次刊登比對與風險結果
+ * @property {string|null} [host] 平台提供的刊登者顯示資訊
+ * @property {string|null} [floorUnit] 刊登提供的樓層／戶別
+ * @property {{latitude:number,longitude:number}|null} [publicationCoordinates] 此刊登原始座標，與房源代表座標分開
+ * @property {number|null} [roomCount] 實際取得的房間數
+ * @property {string|null} [price] 含已知幣別的價格顯示值，可保留既有文字
+ * @property {string|null} [priceUnit] 已取得的計價單位顯示文字，例如「晚」
+ * @property {{address?:AcquisitionStatus,phone?:AcquisitionStatus,host?:AcquisitionStatus}|null} [acquisition] 已提供的各欄位取得狀態
+ *
+ * @typedef {'obtained'|'not_obtained'|'not_attempted'} AcquisitionStatus
+ * 缺少狀態時顯示未提供取得狀態。
+ *
+ * @typedef {'name'|'address'|'phone'} ComparisonField
+ * @typedef {'match'|'partial'|'mismatch'|'unavailable'} ComparisonStatus
+ * @typedef {{key:ComparisonField,status:ComparisonStatus,sourceValue?:string|null}} FieldComparison
+ *
+ * @typedef {Object} RegistryCandidate
+ * @property {string} id
+ * @property {string|null} name
+ * @property {string|null} registrationNumber
+ * @property {string|null} address
+ * @property {string|null} phone
+ * @property {string|null} url 合法旅宿詳細頁網址
+ * @property {FieldComparison[]} [comparisons] 只屬於此候選的欄位比對
+ *
+ * @typedef {Object} PublicationRiskComparison
+ * @property {RiskLevel} level 目前刊登風險
+ * @property {string|null} summary 目前刊登判定原因
+ * @property {'completed'|'not_compared'|'error'} comparisonStatus 本次比對狀態
+ * @property {string|null} assessedAt 本次比對時間
+ * @property {string} [sourceLabel] 名單來源顯示文字
+ * @property {string} [rulesVersion]
+ * @property {string} [registryVersion]
+ * @property {FieldComparison[]} comparisons 目前刊登原始值與本次比對結果
+ * @property {RegistryCandidate[]} candidates
+ * @property {string|null} [matchedCandidateId] 多候選時由後端指定的比對對象
+ * @property {{level:RiskLevel,assessedAt:string}|null} [previousAssessment] 上次有效評估獨立資料
  *
  * @typedef {Object} InspectionRecord
  * @property {string} id 每次擷取的紀錄 ID
