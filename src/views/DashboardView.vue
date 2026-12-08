@@ -31,7 +31,7 @@ const { data, loading, error, isEmpty, reload } = useDashboard()
         <div class="dashboard__content">
           <div id="hotspot-map" class="dashboard__map">
             <p class="dashboard__map-period">本月疑似房源熱點</p>
-            <HotspotMap :hotspots="data.hotspots" />
+            <HotspotMap :hotspots="data.hotspots" @retry="reload" />
           </div>
           <div class="dashboard__side">
             <div class="dashboard__summary">

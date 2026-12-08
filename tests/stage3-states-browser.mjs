@@ -69,9 +69,9 @@ try {
       }
       const response = await command('Fetch.getResponseBody', { requestId: params.requestId })
       const code = response.base64Encoded ? Buffer.from(response.body, 'base64').toString('utf8') : response.body
-      const original = "return source === 'api' ? inspectionsApi : inspectionsMock"
+      const original = 'return selectProvider(providers, source)'
       assert.ok(code.includes(original))
-      const replacement = `const provider = source === 'api' ? inspectionsApi : inspectionsMock;
+      const replacement = `const provider = selectProvider(providers, source);
         return { ...provider,
           async detail(id) {
             const detail = await provider.detail(id);

@@ -6,7 +6,7 @@ import { listings, platformListings, inspectionRecords, evidences, runs } from '
 import { MOCK_AS_OF } from '../src/mocks/referenceData.js'
 import { getTaiwanPeriods, taiwanDate } from '../src/utils/dateTime.js'
 import { createInspectionsService } from '../src/services/inspectionsService.js'
-import { getDashboardData, getExecutionRuns } from '../src/services/dashboardService.js'
+import { getDashboardData, getExecutionRuns, normalizeDashboardHotspots } from '../src/services/dashboardService.js'
 import { createStatisticsService } from '../src/services/statisticsService.js'
 import { getExecutionRunsMock } from '../src/mocks/inspectionQueries.js'
 const inspections = createInspectionsService()
@@ -135,6 +135,10 @@ test('座標不以縣市中心補值；快照、排程及API不假裝正式設�
   assert.ok(listings.some(item => item.coordinates === null))
   assert.equal(dashboard.hotspots.length + dashboard.unlocatedCount, dashboard.metrics[1].value)
   assert.equal(new Set(dashboard.hotspots.map(item => item.propertyId)).size, dashboard.hotspots.length)
+  const monthlyIds = new Set(successful.filter(record => isIn(record.capturedAt, periods.month)).map(record => record.propertyId))
+  assert.deepEqual(new Set(dashboard.hotspots.map(item => item.propertyId)), new Set(
+    listings.filter(item => monthlyIds.has(item.id) && ['high', 'medium'].includes(item.risk) && item.coordinates).map(item => item.id),
+  ))
   assert.ok((await getExecutionRunsMock()).items.every(run => taiwanDate(run.startedAt) === periods.today))
   assert.deepEqual(await getExecutionRuns({ date: periods.today, status: '' }, { source: 'mock' }), await getExecutionRunsMock())
   await assert.rejects(getExecutionRuns({}, { source: 'api' }), /API 尚未設定/)
@@ -143,6 +147,20 @@ test('座標不以縣市中心補值；快照、排程及API不假裝正式設�
   await assert.rejects(createInspectionsService({ source: 'api' }).query({}))
   await assert.rejects(createStatisticsService({ source: 'api' }).query({}))
   await assert.rejects(statistics.exportReport({}))
+})
+
+test('熱點座標檢核保留首筆有效房源和權重 1，區分空資料與錯誤資料', () => {
+  const point = { propertyId: 'a', latitude: 25, longitude: 121, weight: 9 }
+  const edge = { propertyId: 'b', latitude: -90, longitude: 180, weight: 0 }
+  const sameLocation = { ...point, propertyId: 'c' }
+  assert.deepEqual(normalizeDashboardHotspots([
+    null, { ...point, longitude: null }, { ...point, latitude: 91 }, point,
+    { ...point, latitude: 24 }, { ...edge, latitude: '-90' }, edge, sameLocation,
+    { ...point, propertyId: 'd', longitude: 181 }, { ...point, propertyId: 'e', latitude: Infinity },
+    { latitude: 25, longitude: 121 }, { propertyId: 'f', latitude: 25 },
+  ]), [{ ...point, weight: 1 }, { ...edge, weight: 1 }, { ...sameLocation, weight: 1 }])
+  assert.deepEqual(normalizeDashboardHotspots([{ propertyId: 'a', latitude: NaN, longitude: 121 }]), [])
+  assert.throws(() => normalizeDashboardHotspots(null), /熱點資料格式不正確/)
 })
 test('原始碼文字設定至少12px；包含SCSS、地圖與圖表數值設定', async () => {
   async function visit(dir) {

@@ -63,13 +63,19 @@ try {
   socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl)
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }) })
   const interceptionErrors = []
-  async function pauseRequest({ requestId }) {
+  async function pauseRequest({ requestId, request }) {
     try {
       const response = await command('Fetch.getResponseBody', { requestId })
       const code = response.base64Encoded ? Buffer.from(response.body, 'base64').toString('utf8') : response.body
-      const original = 'query: getStatisticsMock,'
+      const isDashboard = request.url.includes('/dashboardService.js')
+      const original = isDashboard ? 'dashboard: getDashboardMock,' : 'query: getStatisticsMock,'
       assert.ok(code.includes(original))
-      const replacement = `async query(query) {
+      const replacement = isDashboard ? `async dashboard() {
+        if (globalThis.__failDashboard) throw new Error('測試首頁載入失敗');
+        const payload = await getDashboardMock();
+        if (globalThis.__invalidHotspots) payload.hotspots = [{ propertyId: 'invalid', latitude: 91, longitude: 121 }];
+        return payload;
+      },` : `async query(query) {
         await new Promise(resolve => setTimeout(resolve, 180));
         if (globalThis.__failStatistics) throw new Error('測試統計查詢失敗');
         return getStatisticsMock(query);
@@ -90,7 +96,10 @@ try {
   })
   await command('Page.enable')
   await command('Runtime.enable')
-  await command('Fetch.enable', { patterns: [{ urlPattern: '*/src/services/statisticsService.js*', requestStage: 'Response' }] })
+  await command('Fetch.enable', { patterns: [
+    { urlPattern: '*/src/services/statisticsService.js*', requestStage: 'Response' },
+    { urlPattern: '*/src/services/dashboardService.js*', requestStage: 'Response' },
+  ] })
   const viewport = (width, height) => command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 })
   const open = path => command('Page.navigate', { url: origin + path })
   const choose = (id, value) => evaluate(`(() => {
@@ -165,6 +174,19 @@ try {
 
   await open('/')
   await waitFor("document.querySelector('.leaflet-container') && document.querySelector('.dashboard__summary a[href*=\"statistics\"]')")
+  await waitFor("document.querySelector('.leaflet-heatmap-layer')")
+  const dashboardMetrics = await metrics()
+  await evaluate("globalThis.__invalidHotspots = true; globalThis.__failDashboard = true")
+  await click('.nav-link[href="/statistics"]')
+  await statsReady()
+  await click('.nav-link[href="/"]')
+  await waitFor("document.querySelector('main').textContent.includes('測試首頁載入失敗')")
+  assert.ok(await evaluate("!document.querySelector('.map-card')"))
+  await evaluate("globalThis.__failDashboard = false")
+  await click('main button')
+  await waitFor("document.querySelector('.leaflet-overlay-pane path') && document.querySelector('.map-message')?.textContent.includes('目前無可定位之疑似房源')")
+  assert.deepEqual(await metrics(), dashboardMetrics)
+  assert.equal(await evaluate("document.querySelectorAll('.accessible-data tbody tr').length"), 0)
   assert.ok(await noInstagram())
   const homepageCounts = await evaluate("[...document.querySelectorAll('.ranking__row')].map(row => [row.querySelector('strong').textContent, parseInt(row.querySelector('p span').textContent)])")
   await click('.dashboard__summary a[href*="statistics"]')

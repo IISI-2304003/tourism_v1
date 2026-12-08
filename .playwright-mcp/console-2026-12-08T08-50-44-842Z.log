@@ -1,0 +1,2 @@
+[     785ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:5173/favicon.ico:1
+[    2694ms] [LOG] [ECharts] Specified `grid.containLabel` but no `use(LegacyGridContainLabel)`;use `grid.outerBounds` instead. @ http://127.0.0.1:5173/node_modules/.vite/deps/parseGeoJson-B0KSurX2.js?v=3cb116f5:724

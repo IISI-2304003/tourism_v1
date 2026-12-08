@@ -1,0 +1,2 @@
+- link "跳到主要內容" [ref=e2] [cursor=pointer]:
+  - /url: "#main-content"

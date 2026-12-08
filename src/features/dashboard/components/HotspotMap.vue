@@ -1,17 +1,30 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import * as L from 'leaflet'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+// Leaflet.heat 0.2.0 註冊在 UMD 版 Leaflet 提供的 window.L。
+import L from 'leaflet/dist/leaflet-src.js'
 import 'leaflet/dist/leaflet.css'
 import { getLocalCountyBoundaries } from '@/services/dashboardService'
 
 const props = defineProps({ hotspots: { type: Array, required: true } })
+defineEmits(['retry'])
 const mapElement = ref(null)
 const mapStatus = ref('loading')
 
+const initialCenter = [23.7, 120.85]
+const initialZoom = 6.25
+const initialBounds = [[21.89, 119.5], [25.3, 122.02]]
+const colorStops = [[0.1, '#2385ba'], [0.35, '#35d8d0'], [0.55, '#ffe11f'], [0.8, '#ff7a18'], [1, '#d71936']]
+const gradient = Object.fromEntries(colorStops)
+const legendGradient = `linear-gradient(to right, ${colorStops.map(([stop, color]) => `${color} ${stop * 100}%`).join(', ')})`
+const heatOptions = { radius: 18, blur: 14, maxZoom: 7, minOpacity: 0.04, gradient }
+const controller = new AbortController()
 const majorCountyCodes = new Set(['TW-TPE', 'TW-NWT', 'TW-TAO', 'TW-TXG', 'TW-TNN', 'TW-KHH'])
 const countyLabels = []
 let map
 let hotspotLayer
+let resizeObserver
+let isDefaultView = true
+let updatingView = false
 
 function ringArea(ring) {
   return ring.reduce((total, point, index) => {
@@ -83,37 +96,25 @@ function updateCountyLabelVisibility() {
   })
 }
 
-function renderHotspots() {
-  if (!map) return
-  hotspotLayer?.clearLayers()
-
-  props.hotspots.forEach((hotspot) => {
-    // 第一階段相容共同座標資料；不再由風險值決定點大小。Leaflet.heat 於第五階段接入。
-    const size = 40
-    const element = document.createElement('span')
-    element.className = 'hotspot'
-    element.style.width = `${size}px`
-    element.style.height = `${size}px`
-
-    const icon = L.divIcon({
-      html: element,
-      className: 'hotspot-icon',
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-    })
-
-    L.marker([hotspot.latitude, hotspot.longitude], {
-      icon,
-      interactive: false,
-      keyboard: false,
-      pane: 'markerPane',
-    }).addTo(hotspotLayer)
-  })
+function heatPoints(hotspots) {
+  return hotspots.map(({ latitude, longitude, weight }) => [latitude, longitude, weight])
 }
 
-async function loadLocalBoundaries() {
-  const geoJson = await getLocalCountyBoundaries()
+function resetView() {
+  if (!map) return
+  if (mapElement.value.querySelector('.leaflet-zoom-anim')) {
+    map.off('zoomend', resetView)
+    map.once('zoomend', resetView)
+    return
+  }
+  updatingView = true
+  map.invalidateSize({ animate: false })
+  map.fitBounds(initialBounds, { padding: [1, map.getSize().y * 0.0875], reset: true })
+  isDefaultView = true
+  updatingView = false
+}
 
+function addLocalBoundaries(geoJson) {
   L.geoJSON(geoJson, {
     style: (feature) => ({
       fillColor: majorCountyCodes.has(feature?.properties?.COUNTYCODE) ? '#d8edc9' : '#e9f3dc',
@@ -129,41 +130,62 @@ async function loadLocalBoundaries() {
 }
 
 onMounted(async () => {
-  await nextTick()
-
   map = L.map(mapElement.value, {
-    center: [23.7, 120.85],
-    zoom: 6.25,
-    zoomSnap: 0.25,
+    center: initialCenter,
+    zoom: initialZoom,
+    zoomSnap: 0,
     zoomDelta: 0.25,
     minZoom: 5.3,
     maxZoom: 13,
     maxBounds: [[21.2, 117.4], [26.7, 123.1]],
     maxBoundsViscosity: 1,
+    trackResize: false,
     zoomControl: true,
     attributionControl: true,
     keyboard: true,
   })
 
+  resetView()
+  map.on('movestart', () => {
+    if (!updatingView) isDefaultView = false
+  })
+  resizeObserver = new ResizeObserver(() => {
+    if (isDefaultView) resetView()
+    else map.invalidateSize({ animate: false })
+  })
+  resizeObserver.observe(mapElement.value)
   map.attributionControl.setPrefix(false)
   map.attributionControl.addAttribution('行政區界：內政部國土測繪中心')
-  hotspotLayer = L.layerGroup().addTo(map)
   map.on('zoomend', updateCountyLabelVisibility)
 
   try {
-    await loadLocalBoundaries()
-    renderHotspots()
+    const [geoJson] = await Promise.all([
+      getLocalCountyBoundaries({ signal: controller.signal }),
+      import('leaflet.heat'),
+    ])
+    if (controller.signal.aborted) return
+    addLocalBoundaries(geoJson)
+    hotspotLayer = L.heatLayer(heatPoints(props.hotspots), heatOptions).addTo(map)
     mapStatus.value = 'ready'
   } catch (error) {
+    if (controller.signal.aborted) return
     console.error('Leaflet map data:', error)
     mapStatus.value = 'error'
   }
 })
 
-watch(() => props.hotspots, renderHotspots, { deep: true })
+watch(() => props.hotspots, hotspots => hotspotLayer?.setLatLngs(heatPoints(hotspots)))
 
 onBeforeUnmount(() => {
+  controller.abort()
+  resizeObserver?.disconnect()
+  // 0.2.0 移除圖層時會解除地圖事件，但不會取消待繪製的影格。
+  L.Util.cancelAnimFrame(hotspotLayer?._frame)
+  hotspotLayer?.remove()
+  map?.off('zoomend', updateCountyLabelVisibility)
   map?.remove()
+  countyLabels.length = 0
+  hotspotLayer = undefined
   map = undefined
 })
 </script>
@@ -172,6 +194,9 @@ onBeforeUnmount(() => {
   <section class="map-card" aria-labelledby="map-title">
     <h2 id="map-title" class="sr-only">台灣巡查熱區地圖</h2>
     <div ref="mapElement" class="map" aria-label="台灣疑似非法旅宿熱區互動地圖"></div>
+    <button type="button" class="map-reset" aria-label="返回臺灣預設視野" title="返回臺灣預設視野" @click="resetView">
+      <span aria-hidden="true">⌖</span>
+    </button>
     <details class="accessible-data">
       <summary>查看熱區文字資料</summary>
       <table>
@@ -184,17 +209,27 @@ onBeforeUnmount(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in hotspots" :key="item.id">
-            <th scope="row">{{ item.city }}</th>
-            <td>{{ item.count }} 個</td>
-            <td>{{ item.precision === 'synthetic' ? '模擬座標' : '來源座標' }}</td>
+          <tr v-for="item in hotspots" :key="item.propertyId">
+            <th scope="row">{{ item.city || '未知縣市' }}</th>
+            <td>{{ item.weight }} 個</td>
+            <td>{{ item.precision === 'synthetic' ? '模擬座標' : item.precision ? '來源座標' : '未提供' }}</td>
           </tr>
         </tbody>
       </table>
     </details>
-    <div class="legend" aria-hidden="true"><strong>疑似房源熱點</strong><span class="legend__bar"></span><small><span>高</span><span>低</span></small></div>
+    <div v-if="mapStatus === 'ready' && hotspots.length" class="legend">
+      <strong>房源集中程度</strong>
+      <div class="legend__scale" aria-label="集中程度由低至高">
+        <span>低</span><span class="legend__bar" :style="{ background: legendGradient }"></span><span>高</span>
+      </div>
+      <p>熱點顏色代表疑似房源集中程度，非風險等級。</p>
+    </div>
     <p v-if="mapStatus === 'loading'" class="map-message" role="status">地圖載入中</p>
-    <p v-else-if="mapStatus === 'error'" class="map-message" role="status">本機行政區資料無法載入，熱區資料請參閱下方表格。</p>
+    <div v-else-if="mapStatus === 'error'" class="map-message" role="alert">
+      <p>地圖載入失敗</p>
+      <button type="button" class="map-retry" @click="$emit('retry')">重新載入</button>
+    </div>
+    <p v-else-if="!hotspots.length" class="map-message" role="status">目前無可定位之疑似房源</p>
   </section>
 </template>
 
@@ -230,15 +265,26 @@ onBeforeUnmount(() => {
   vector-effect: non-scaling-stroke;
 }
 
-.map :deep(.hotspot-icon) {
-  border: 0;
-  background: transparent;
+.map :deep(.leaflet-heatmap-layer) {
+  /* Leaflet 的 SVG 底圖在同一 pane 使用 z-index: 200。 */
+  z-index: 210;
+  opacity: 0.82;
+  pointer-events: none;
 }
 
-.map :deep(.hotspot) {
-  display: block;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(219 18 48 / 95%) 0 8%, rgb(255 95 25 / 80%) 18%, rgb(255 224 31 / 58%) 44%, rgb(255 224 31 / 0%) 72%);
+.map-reset {
+  position: absolute;
+  z-index: 500;
+  inset: 5rem auto auto 0.625rem;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
+  border: 2px solid rgb(0 0 0 / 20%);
+  border-radius: 0.25rem;
+  background: white;
+  color: #344341;
+  font-size: 1.25rem;
+  cursor: pointer;
 }
 
 .map :deep(.county-label) {
@@ -272,31 +318,28 @@ onBeforeUnmount(() => {
   z-index: 500;
   inset: auto auto 1.15rem 0.85rem;
   display: grid;
-  width: 6.2rem;
-  padding: 0.75rem;
+  width: min(11rem, 55%);
+  gap: 0.3rem;
+  padding: 0.55rem;
   border-radius: 0.45rem;
   background: rgb(255 255 255 / 92%);
   font-size: var(--font-size-min);
 }
 
 .legend__bar {
-  width: 0.75rem;
-  height: 5.5rem;
-  margin: 0.5rem 0;
+  height: 0.55rem;
   border-radius: 0.3rem;
-  background: linear-gradient(#d71936, #ff7a18, #ffe11f, #35d8d0);
 }
 
-.legend small {
-  display: flex;
-  position: absolute;
-  top: 2.25rem;
-  left: 2rem;
-  width: 0.75rem;
-  height: 5.5rem;
-  flex-direction: column;
-  justify-content: space-between;
+.legend__scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.35rem;
 }
+
+.legend p, .map-message p { margin: 0; }
+.map-retry { margin-top: 0.35rem; cursor: pointer; }
 
 .map-message {
   position: absolute;
@@ -313,7 +356,7 @@ onBeforeUnmount(() => {
 .accessible-data {
   position: absolute;
   z-index: 700;
-  inset: 0.8rem 0.8rem auto auto;
+  inset: 2.7rem 0.8rem auto auto;
   max-width: calc(100% - 7rem);
   border-radius: 0.4rem;
   background: rgb(255 255 255 / 96%);

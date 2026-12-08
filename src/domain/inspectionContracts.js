@@ -64,6 +64,14 @@ export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行
  * @property {number} total
  * @property {'筆'} unit
  *
+ * @typedef {Object} DashboardHotspot
+ * @property {string} propertyId 整併房源 ID
+ * @property {number} latitude 緯度，範圍 -90 至 90
+ * @property {number} longitude 經度，範圍 -180 至 180
+ * @property {1} weight 每個整併房源的繪圖權重
+ * @property {string} [city] 文字資料表使用的縣市
+ * @property {string} [precision] 來源標記，synthetic 為展示座標
+ *
  * 排程獨立且可為 null。
  * Evidence: id/inspectionRecordId/listingId/propertyId/capturedAt/snapshot/files。
  * files.screenshot、files.html: { available, canDownload, url, missingReason }。

@@ -1,0 +1,135 @@
+- generic [ref=e2]:
+  - link "跳到主要內容" [ref=e3] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e4]:
+    - complementary "非法旅宿 智慧巡查中心":
+      - img "交通部觀光署 Tourism Administration, MOTC"
+      - generic:
+        - heading "非法旅宿 智慧巡查中心" [level=1]: 非法旅宿智慧巡查中心
+        - paragraph: 科技守護旅遊品質，打造安心旅遊環境
+    - generic [ref=e5]:
+      - banner [ref=e6]:
+        - navigation "主要選單" [ref=e7]:
+          - list [ref=e8]:
+            - listitem [ref=e9]:
+              - link "智慧巡查總覽" [ref=e10] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e14]:
+              - link "房源巡查" [ref=e15] [cursor=pointer]:
+                - /url: /inspections
+            - listitem [ref=e20]:
+              - link "統計分析" [ref=e21] [cursor=pointer]:
+                - /url: /statistics
+      - main [ref=e26]:
+        - heading "智慧巡查總覽" [level=1] [ref=e27]
+        - region "本月巡查指標" [ref=e28]:
+          - heading "本月巡查指標" [level=2] [ref=e29]
+          - region "巡查統計摘要" [ref=e30]:
+            - heading "巡查統計摘要" [level=2] [ref=e31]
+            - generic [ref=e38]:
+              - heading "本月巡查刊登筆數" [level=2] [ref=e39]
+              - paragraph [ref=e40]:
+                - strong [ref=e41]: "24"
+                - generic [ref=e42]: 筆
+            - generic [ref=e49]:
+              - heading "疑似房源數" [level=2] [ref=e50]
+              - paragraph [ref=e51]:
+                - strong [ref=e52]: "15"
+                - generic [ref=e53]: 個
+            - generic [ref=e60]:
+              - heading "高風險房源數" [level=2] [ref=e61]
+              - paragraph [ref=e62]:
+                - strong [ref=e63]: "7"
+                - generic [ref=e64]: 個
+            - generic [ref=e71]:
+              - heading "涵蓋平台數" [level=2] [ref=e72]
+              - paragraph [ref=e73]:
+                - strong [ref=e74]: "3"
+                - generic [ref=e75]: 個
+        - generic [ref=e76]:
+          - generic:
+            - paragraph: 本月疑似房源熱點
+          - generic [ref=e77]:
+            - generic [ref=e78]:
+              - generic [ref=e79]:
+                - heading "本月各縣市疑似房源分布" [level=2] [ref=e84]
+                - list [ref=e86]:
+                  - listitem [ref=e87]:
+                    - link "1 宜蘭縣 4 個" [ref=e88] [cursor=pointer]:
+                      - /url: /inspections?startDate=2026-12-01&endDate=2026-12-03&city=%E5%AE%9C%E8%98%AD%E7%B8%A3&risk=high-medium
+                      - generic [ref=e89]: "1"
+                      - paragraph [ref=e91]:
+                        - strong [ref=e92]: 宜蘭縣
+                        - generic [ref=e93]: 4 個
+                  - listitem [ref=e96]:
+                    - link "2 臺中市 4 個" [ref=e97] [cursor=pointer]:
+                      - /url: /inspections?startDate=2026-12-01&endDate=2026-12-03&city=%E8%87%BA%E4%B8%AD%E5%B8%82&risk=high-medium
+                      - generic [ref=e98]: "2"
+                      - paragraph [ref=e100]:
+                        - strong [ref=e101]: 臺中市
+                        - generic [ref=e102]: 4 個
+                  - listitem [ref=e105]:
+                    - link "3 臺北市 4 個" [ref=e106] [cursor=pointer]:
+                      - /url: /inspections?startDate=2026-12-01&endDate=2026-12-03&city=%E8%87%BA%E5%8C%97%E5%B8%82&risk=high-medium
+                      - generic [ref=e107]: "3"
+                      - paragraph [ref=e109]:
+                        - strong [ref=e110]: 臺北市
+                        - generic [ref=e111]: 4 個
+                  - listitem [ref=e114]:
+                    - link "4 高雄市 3 個" [ref=e115] [cursor=pointer]:
+                      - /url: /inspections?startDate=2026-12-01&endDate=2026-12-03&city=%E9%AB%98%E9%9B%84%E5%B8%82&risk=high-medium
+                      - generic [ref=e116]: "4"
+                      - paragraph [ref=e118]:
+                        - strong [ref=e119]: 高雄市
+                        - generic [ref=e120]: 3 個
+                - link "查看更多縣市" [ref=e124] [cursor=pointer]:
+                  - /url: /statistics?startDate=2026-12-01&endDate=2026-12-03#city-suspected-distribution
+                  - text: 查看更多縣市
+                  - generic [aria-hidden] [ref=e125]: →
+              - generic [ref=e126]:
+                - heading "近期新增疑似房源（近 30 天）" [level=2] [ref=e131]
+                - list [ref=e133]:
+                  - listitem [ref=e134]:
+                    - link "來源平台 B OO精品旅宿 臺北市中山區" [ref=e135] [cursor=pointer]:
+                      - /url: /inspections?propertyId=listing-1
+                      - generic "來源平台 B" [ref=e137]: B
+                      - generic [ref=e138]:
+                        - strong [ref=e139]: OO精品旅宿
+                        - generic [ref=e140]: 臺北市中山區
+                  - listitem [ref=e141]:
+                    - link "來源平台 A 海灣民宿 宜蘭縣頭城鎮" [ref=e142] [cursor=pointer]:
+                      - /url: /inspections?propertyId=listing-2
+                      - generic "來源平台 A" [ref=e144]: A
+                      - generic [ref=e145]:
+                        - strong [ref=e146]: 海灣民宿
+                        - generic [ref=e147]: 宜蘭縣頭城鎮
+                  - listitem [ref=e148]:
+                    - link "來源平台 ● 山景小屋 臺中市和平區" [ref=e149] [cursor=pointer]:
+                      - /url: /inspections?propertyId=listing-3
+                      - generic "來源平台 ●" [ref=e151]: ●
+                      - generic [ref=e152]:
+                        - strong [ref=e153]: 山景小屋
+                        - generic [ref=e154]: 臺中市和平區
+                - link "查看更多" [ref=e156] [cursor=pointer]:
+                  - /url: /inspections?recentOnly=true
+                  - text: 查看更多
+                  - generic [aria-hidden] [ref=e157]: →
+            - generic [ref=e159]:
+              - heading "巡查執行資訊" [level=2] [ref=e164]
+              - generic [ref=e165]:
+                - generic [ref=e166]:
+                  - generic [ref=e167]:
+                    - generic [ref=e168]:
+                      - term [ref=e169]: 最近執行時間
+                      - definition [ref=e170]: 2026/12/03 10:21
+                    - generic [ref=e171]:
+                      - term [ref=e172]: 下次排程時間
+                      - definition [ref=e173]: 未設定
+                  - generic [ref=e174]:
+                    - generic [ref=e175]:
+                      - term [ref=e176]: 巡查頻率
+                      - definition [ref=e177]: 未設定
+                    - generic [ref=e178]:
+                      - term [ref=e179]: 巡查狀態
+                      - definition [ref=e180]: 展示資料（未連接後端）
+                - button "查看執行紀錄" [ref=e182] [cursor=pointer]: 查看執行紀錄 →
