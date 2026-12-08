@@ -12,7 +12,7 @@ const statisticsLink = computed(() => props.month && router.hasRoute('statistics
 </script>
 
 <template>
-  <DashboardPanel title="縣市疑似房源 TOP5">
+  <DashboardPanel title="本月各縣市疑似房源分布">
     <ol v-if="items.length" class="ranking">
       <li v-for="(item, index) in items" :key="item.city">
         <RouterLink class="ranking__row" :to="{ name: 'inspections', query: { ...month, city: item.city, risk: 'high-medium' } }">

@@ -1,14 +1,24 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getDashboardData } from '@/services/dashboardService'
 import { formatTaiwanDateTime } from '@/utils/dateTime'
-const system = ref(null)
-const status = ref('資料載入中')
+const props = defineProps({ dashboardStatus: { type: Object, default: null } })
+const localSystem = ref(null)
+const loading = ref(true)
+const error = ref(false)
+const system = computed(() => props.dashboardStatus ? props.dashboardStatus.system : localSystem.value)
+const status = computed(() => {
+  const state = props.dashboardStatus ?? { loading: loading.value, error: error.value }
+  if (state.loading) return '資料載入中'
+  if (state.error) return '資料載入失敗'
+  return system.value?.statusLabel || '狀態未提供'
+})
 onMounted(async () => {
+  if (props.dashboardStatus) return
   try {
-    system.value = (await getDashboardData()).system
-    status.value = system.value?.statusLabel || '狀態未提供'
-  } catch { status.value = '資料載入失敗' }
+    localSystem.value = (await getDashboardData()).system
+  } catch { error.value = true }
+  finally { loading.value = false }
 })
 </script>
 <template>

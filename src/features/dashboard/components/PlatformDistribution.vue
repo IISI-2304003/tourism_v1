@@ -17,7 +17,7 @@ const { chartElement } = useEChart(option)
 </script>
 
 <template>
-  <DashboardPanel title="各平台疑似房源刊登分布">
+  <DashboardPanel title="本月各平台疑似房源刊登分布">
     <div v-if="items.length" ref="chartElement" class="chart" role="img" aria-label="各平台疑似房源刊登筆數圓環圖"></div>
     <ul v-if="items.length" class="legend">
       <li v-for="item in items" :key="item.platform"><span class="dot" :style="{ background: item.color }" aria-hidden="true"></span><span>{{ item.platform }}</span><strong>{{ item.count.toLocaleString() }}</strong></li>

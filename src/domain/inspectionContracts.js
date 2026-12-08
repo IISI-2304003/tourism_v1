@@ -50,7 +50,21 @@ export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行
  * @property {number} [page]
  * @property {number} [pageSize]
  *
- * Run: id/platformId/status/startedAt/endedAt/acquiredCount；排程獨立且可為 null。
+ * @typedef {Object} ExecutionRun
+ * @property {string} id
+ * @property {string} platformId
+ * @property {string} platform 顯示名稱
+ * @property {'PENDING'|'RUNNING'|'COMPLETED'|'FAILED'|'CANCELLED'} status
+ * @property {string|null} startedAt
+ * @property {string|null} endedAt
+ * @property {number|null} acquiredCount 後端回傳的有效取得筆數
+ *
+ * @typedef {Object} ExecutionRunResult
+ * @property {ExecutionRun[]} items
+ * @property {number} total
+ * @property {'筆'} unit
+ *
+ * 排程獨立且可為 null。
  * Evidence: id/inspectionRecordId/listingId/propertyId/capturedAt/snapshot/files。
  * files.screenshot、files.html: { available, canDownload, url, missingReason }。
  * 統計回應：期間、計數單位、指標、分母、趨勢、縣市、刊登分布；只由 provider 回傳。

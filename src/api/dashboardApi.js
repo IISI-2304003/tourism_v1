@@ -5,3 +5,8 @@
 export async function fetchDashboardFromApi() {
   throw new Error('Dashboard API contract is not configured.')
 }
+
+// 正式路徑及欄位待確認。介接時將回應轉換為前端 ExecutionRunResult。
+export async function fetchExecutionRunsFromApi() {
+  throw new Error('巡查執行紀錄 API 尚未設定。')
+}

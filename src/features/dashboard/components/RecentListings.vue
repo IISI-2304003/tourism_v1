@@ -4,7 +4,7 @@ defineProps({ items: { type: Array, required: true } })
 </script>
 
 <template>
-  <DashboardPanel title="近期新增疑似房源">
+  <DashboardPanel title="近期新增疑似房源（近 30 天）">
     <ul v-if="items.length" class="listings">
       <li v-for="item in items" :key="item.id">
         <RouterLink class="listing-row" :to="{ name: 'inspections', query: { propertyId: item.id } }">

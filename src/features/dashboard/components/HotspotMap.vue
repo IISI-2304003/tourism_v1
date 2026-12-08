@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { getLocalCountyBoundaries } from '@/services/dashboardService'
 
 const props = defineProps({ hotspots: { type: Array, required: true } })
 const mapElement = ref(null)
@@ -111,13 +112,7 @@ function renderHotspots() {
 }
 
 async function loadLocalBoundaries() {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/taiwan-counties.geojson`)
-  if (!response.ok) throw new Error(`GeoJSON ${response.status}`)
-
-  const geoJson = await response.json()
-  if (!Array.isArray(geoJson.features) || !geoJson.features.length) {
-    throw new Error('GeoJSON is empty')
-  }
+  const geoJson = await getLocalCountyBoundaries()
 
   L.geoJSON(geoJson, {
     style: (feature) => ({

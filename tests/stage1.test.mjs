@@ -6,7 +6,7 @@ import { listings, platformListings, inspectionRecords, evidences, runs } from '
 import { MOCK_AS_OF } from '../src/mocks/referenceData.js'
 import { getTaiwanPeriods, taiwanDate } from '../src/utils/dateTime.js'
 import { createInspectionsService } from '../src/services/inspectionsService.js'
-import { getDashboardData } from '../src/services/dashboardService.js'
+import { getDashboardData, getExecutionRuns } from '../src/services/dashboardService.js'
 import { createStatisticsService } from '../src/services/statisticsService.js'
 import { getExecutionRunsMock } from '../src/mocks/inspectionQueries.js'
 const inspections = createInspectionsService()
@@ -136,6 +136,10 @@ test('座標不以縣市中心補值；快照、排程及API不假裝正式設�
   assert.equal(dashboard.hotspots.length + dashboard.unlocatedCount, dashboard.metrics[1].value)
   assert.equal(new Set(dashboard.hotspots.map(item => item.propertyId)).size, dashboard.hotspots.length)
   assert.ok((await getExecutionRunsMock()).items.every(run => taiwanDate(run.startedAt) === periods.today))
+  assert.deepEqual(await getExecutionRuns({ date: periods.today, status: '' }, { source: 'mock' }), await getExecutionRunsMock())
+  await assert.rejects(getExecutionRuns({}, { source: 'api' }), /API 尚未設定/)
+  await assert.rejects(getExecutionRuns({}, { source: 'invalid' }), /不支援的資料來源/)
+  await assert.rejects(getDashboardData({ source: 'api' }), /API contract is not configured/)
   await assert.rejects(createInspectionsService({ source: 'api' }).query({}))
   await assert.rejects(createStatisticsService({ source: 'api' }).query({}))
   await assert.rejects(statistics.exportReport({}))

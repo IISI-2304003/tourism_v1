@@ -1,11 +1,12 @@
 <script setup>
 import BrandSidebar from './BrandSidebar.vue'
 import PrimaryNav from './PrimaryNav.vue'
+defineProps({ dashboardStatus: { type: Object, default: null } })
 </script>
 
 <template>
   <div class="app-shell">
-    <BrandSidebar />
+    <BrandSidebar :dashboard-status="dashboardStatus" />
     <div class="app-shell__content">
       <PrimaryNav />
       <slot />

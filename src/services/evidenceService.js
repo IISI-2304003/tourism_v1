@@ -2,7 +2,7 @@ import { createInspectionsService } from './inspectionsService'
 import { evidenceFileUrl, fileAvailability } from '@/features/inspections/evidence'
 
 /** 檔案只作附件下載；不將外部 HTML 注入或執行於系統頁面。正式授權及下載契約待後端確認。 */
-export function createEvidenceService({ source = 'mock', fetcher = (...args) => fetch(...args), origin = globalThis.location?.origin || 'http://localhost' } = {}) {
+export function createEvidenceService({ source, fetcher = (...args) => fetch(...args), origin = globalThis.location?.origin || 'http://localhost' } = {}) {
   const inspections = createInspectionsService({ source })
   async function getForRecord(recordId) {
     const evidence = await inspections.evidenceForRecord(recordId)
