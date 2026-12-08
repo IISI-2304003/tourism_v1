@@ -15,7 +15,7 @@ function imageFailed() {
 <template>
   <section class="property-gallery" aria-label="房源示意照片">
     <template v-if="usable.length">
-      <img :src="usable[current]" :alt="`${name}示意照片 ${current + 1}`" @error="imageFailed">
+      <img :src="usable[current]" :alt="`${name}示意照片 ${current + 1}`" decoding="async" @error="imageFailed">
       <template v-if="usable.length > 1">
         <button type="button" class="gallery-arrow gallery-arrow--previous" aria-label="上一張照片" @click="move(-1)">‹</button>
         <button type="button" class="gallery-arrow gallery-arrow--next" aria-label="下一張照片" @click="move(1)">›</button>

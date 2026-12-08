@@ -1,3 +1,16 @@
+<script setup>
+import { onMounted, ref } from 'vue'
+import { getDashboardData } from '@/services/dashboardService'
+import { formatTaiwanDateTime } from '@/utils/dateTime'
+const system = ref(null)
+const status = ref('資料載入中')
+onMounted(async () => {
+  try {
+    system.value = (await getDashboardData()).system
+    status.value = system.value?.statusLabel || '狀態未提供'
+  } catch { status.value = '資料載入失敗' }
+})
+</script>
 <template>
   <aside class="brand-sidebar" aria-labelledby="system-title">
     <img
@@ -17,8 +30,8 @@
     </div>
 
     <div class="brand-sidebar__status" aria-label="系統資訊">
-      <p><span class="status-dot" aria-hidden="true"></span>系統狀態：正常運行中</p>
-      <p><span aria-hidden="true">↻</span> 資料更新時間：2026/08/31 10:30</p>
+      <p><span class="status-dot" aria-hidden="true"></span>系統狀態：{{ status }}</p>
+      <p><span aria-hidden="true">↻</span> 資料更新時間：{{ formatTaiwanDateTime(system?.updatedAt) }}</p>
     </div>
   </aside>
 </template>
@@ -72,13 +85,13 @@ h1 {
 .brand-sidebar__status {
   margin-top: auto;
   color: #205368;
-  font-size: 0.74rem;
+  font-size: var(--font-size-min);
   line-height: 1.45;
 }
 
 .brand-sidebar__status p { margin: 0.35rem 0; }
 .brand-sidebar__status p:first-child { color: #174456; font-size: 0.84rem; font-weight: 700; }
-.status-dot { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.5rem; border-radius: 50%; background: #00a69f; }
+.status-dot { display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.5rem; border-radius: 50%; background: #7a8986; }
 
 @media (max-width: 74.99rem) {
   .brand-sidebar {

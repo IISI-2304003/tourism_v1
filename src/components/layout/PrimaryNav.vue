@@ -7,7 +7,7 @@ const route = useRoute()
 const items = [
   { label: '智慧巡查總覽', icon: 'home', path: '/' },
   { label: '房源巡查', icon: 'patrol', path: '/inspections' },
-  { label: '統計分析', icon: 'analysis' },
+  { label: '統計分析', icon: 'analysis', path: '/statistics' },
 ]
 </script>
 

@@ -28,8 +28,10 @@ const { data, loading, error, isEmpty, reload } = useDashboard()
         <div class="dashboard__content">
           <div id="hotspot-map" class="dashboard__map"><HotspotMap :hotspots="data.hotspots" /></div>
           <div class="dashboard__side">
-            <CityRanking :items="data.cityRanking" />
-            <RecentListings :items="data.recentListings" />
+            <div class="dashboard__summary">
+              <CityRanking :items="data.cityRanking.slice(0, 5)" :month="data.periods?.month" />
+              <RecentListings :items="data.recentListings" />
+            </div>
             <InspectionTrend :items="data.inspectionTrend" />
             <PlatformDistribution :items="data.platformStats" />
             <div class="dashboard__execution"><InspectionExecution :info="data.execution" /></div>
@@ -44,21 +46,23 @@ const { data, loading, error, isEmpty, reload } = useDashboard()
 .dashboard { min-height: calc(100vh - 6.5rem); padding: 2.5rem 1.5rem 3rem; }
 .dashboard__content { display: grid; margin-top: 1.5rem; grid-template-columns: minmax(25rem, 1fr) minmax(31rem, 1fr); gap: 1.25rem; align-items: stretch; }
 .dashboard__map { min-width: 0; }
-.dashboard__side { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 19.6rem 22.5rem auto; gap: 1.25rem; }
+.dashboard__side { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 22.5rem auto; gap: 1.25rem; }
+.dashboard__summary { display: grid; grid-column: 1 / -1; grid-template-columns: inherit; gap: inherit; }
 .dashboard__execution { grid-column: 1 / -1; }
 @media (min-width: 90rem) { .dashboard { padding-inline: 1.5rem; } }
 @media (min-width: 85rem) and (max-height: 70rem) {
   .dashboard { min-height: calc(100vh - 5rem); padding: 1.25rem 1.25rem; }
   .dashboard__content { margin-top: 1rem; gap: 1rem; }
-  .dashboard__side { grid-template-rows: 18rem 19rem auto; gap: 1rem; }
+  .dashboard__side { grid-template-rows: auto 19rem auto; gap: 1rem; }
 }
 @media (max-width: 84.99rem) {
   .dashboard__content { grid-template-columns: 1fr; }
-  .dashboard__side { grid-template-rows: 19rem 22rem auto; }
+  .dashboard__side { grid-template-rows: auto 22rem auto; }
 }
 @media (max-width: 47.99rem) {
   .dashboard { min-height: 30rem; padding: 1.25rem 1rem 2rem; }
   .dashboard__side { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .dashboard__summary { grid-auto-rows: 1fr; }
   .dashboard__execution { grid-column: 1; }
 }
 </style>

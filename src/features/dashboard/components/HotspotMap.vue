@@ -87,7 +87,8 @@ function renderHotspots() {
   hotspotLayer?.clearLayers()
 
   props.hotspots.forEach((hotspot) => {
-    const size = 32 + hotspot.risk * 0.35
+    // 第一階段相容共同座標資料；不再由風險值決定點大小。Leaflet.heat 於第五階段接入。
+    const size = 40
     const element = document.createElement('span')
     element.className = 'hotspot'
     element.style.width = `${size}px`
@@ -184,19 +185,19 @@ onBeforeUnmount(() => {
           <tr>
             <th scope="col">縣市</th>
             <th scope="col">疑似房源</th>
-            <th scope="col">風險指數</th>
+            <th scope="col">座標來源</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="item in hotspots" :key="item.id">
             <th scope="row">{{ item.city }}</th>
-            <td>{{ item.count }} 件</td>
-            <td>{{ item.risk }}</td>
+            <td>{{ item.count }} 個</td>
+            <td>{{ item.precision === 'synthetic' ? '模擬座標' : '來源座標' }}</td>
           </tr>
         </tbody>
       </table>
     </details>
-    <div class="legend" aria-hidden="true"><strong>風險程度圖例</strong><span class="legend__bar"></span><small><span>高</span><span>低</span></small></div>
+    <div class="legend" aria-hidden="true"><strong>疑似房源熱點</strong><span class="legend__bar"></span><small><span>高</span><span>低</span></small></div>
     <p v-if="mapStatus === 'loading'" class="map-message" role="status">地圖載入中</p>
     <p v-else-if="mapStatus === 'error'" class="map-message" role="status">本機行政區資料無法載入，熱區資料請參閱下方表格。</p>
   </section>
@@ -268,7 +269,7 @@ onBeforeUnmount(() => {
 .map :deep(.leaflet-control-attribution) {
   color: #344341;
   background: rgb(255 255 255 / 85%);
-  font-size: 0.65rem;
+  font-size: var(--font-size-min);
 }
 
 .legend {
@@ -276,11 +277,11 @@ onBeforeUnmount(() => {
   z-index: 500;
   inset: auto auto 1.15rem 0.85rem;
   display: grid;
-  width: 5.2rem;
+  width: 6.2rem;
   padding: 0.75rem;
   border-radius: 0.45rem;
   background: rgb(255 255 255 / 92%);
-  font-size: 0.65rem;
+  font-size: var(--font-size-min);
 }
 
 .legend__bar {

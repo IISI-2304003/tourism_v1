@@ -12,6 +12,10 @@ function normalizeDashboard(payload = {}) {
     inspectionTrend: Array.isArray(payload.inspectionTrend) ? payload.inspectionTrend : [],
     platformStats: Array.isArray(payload.platformStats) ? payload.platformStats : [],
     execution: payload.execution ?? null,
+    metadata: payload.metadata ?? null,
+    periods: payload.periods ?? null,
+    system: payload.system ?? null,
+    unlocatedCount: payload.unlocatedCount ?? null,
   }
 }
 

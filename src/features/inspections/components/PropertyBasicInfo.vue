@@ -1,12 +1,13 @@
-﻿<script setup>
+<script setup>
 import { computed } from 'vue'
-const props = defineProps({ listing: { type: Object, required: true } })
-const display = value => value === null || value === undefined || value === '' ? '—' : value
+const props = defineProps({ listing: { type: Object, required: true }, publication: { type: Object, default: null } })
+const shown = computed(() => props.publication ?? props.listing)
+const display = value => value === null || value === undefined || value === '' ? '未提供' : value
 const fields = computed(() => [
-  ['房源名稱', props.listing.name], ['平台', props.listing.platform],
-  ['地址', props.listing.address], ['電話', props.listing.phone],
-  ['房型', Array.isArray(props.listing.roomTypes) ? props.listing.roomTypes.join('、') : props.listing.roomTypes],
-  ['價格', props.listing.price],
+  ['房源名稱', shown.value.name], ['平台', shown.value.platform],
+  ['地址', shown.value.address], ['電話', shown.value.phone],
+  ['房型', Array.isArray(shown.value.roomTypes) ? shown.value.roomTypes.join('、') : shown.value.roomTypes],
+  ['價格', shown.value.price],
 ])
 </script>
 

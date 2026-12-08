@@ -17,7 +17,7 @@ defineProps({ metric: { type: Object, required: true } })
         <p class="metric-card__value">
           <strong>{{ metric.value }}</strong><span>{{ metric.unit }}</span>
         </p>
-        <p :class="['metric-card__comparison', `is-${metric.trend}`]">
+        <p v-if="metric.comparison != null" :class="['metric-card__comparison', `is-${metric.trend}`]">
           <span class="comparison-label">{{ metric.comparisonLabel }}</span>
           <span v-if="metric.trend !== 'neutral'" aria-hidden="true">{{ metric.trend === 'up' ? '↑' : '↓' }}</span>
           <span class="sr-only">{{ metric.trend === 'up' ? '增加' : metric.trend === 'down' ? '減少' : '持平' }}</span>
@@ -43,7 +43,7 @@ h2 { margin: 0; color: #4d5554; font-size: 0.88rem; font-weight: 600; line-heigh
 .metric-card__value { display: flex; margin: 0.15rem 0 0; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
 .metric-card__value strong { color: #17201f; font-size: 1.82rem; line-height: 1.15; letter-spacing: 0.01em; }
 .metric-card__value span { color: #505a58; font-size: 0.75rem; }
-.metric-card__comparison { margin: 0.2rem 0 0; font-size: 0.7rem; white-space: nowrap; }
+.metric-card__comparison { margin: 0.2rem 0 0; font-size: var(--font-size-min); white-space: nowrap; }
 .comparison-label { margin-right: 0.25rem; color: #596260; }
 .is-up { color: #d83842; }
 .is-down { color: #16834b; }

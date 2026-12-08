@@ -4,6 +4,12 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
+      path: '/statistics',
+      name: 'statistics',
+      component: () => import('@/views/StatisticsView.vue'),
+      meta: { title: '統計分析' },
+    },
+    {
       path: '/inspections',
       name: 'inspections',
       component: () => import('@/views/InspectionsView.vue'),

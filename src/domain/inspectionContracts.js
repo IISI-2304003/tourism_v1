@@ -1,0 +1,58 @@
+/** 前端內部顯示契約；非正式後端 DTO、平台範圍或判定規則。 */
+export const COUNT_UNITS = Object.freeze({ property: '個', publication: '筆', inspection: '筆', run: '筆' })
+export const RISK_LABELS = Object.freeze({ high: '高風險', medium: '中風險', low: '低風險', unassessed: '未評估' })
+export const COMPARISON_STATUSES = Object.freeze(['match', 'partial', 'mismatch', 'unavailable', 'pending'])
+export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行中', COMPLETED: '已完成', FAILED: '失敗', CANCELLED: '已取消' })
+
+/**
+ * @typedef {'high'|'medium'|'low'|'unassessed'} RiskLevel
+ * @typedef {Object} Property
+ * @property {string} id 穩定整併房源 ID；既有 listing-N 為相容保留的房源 ID
+ * @property {string} representativeListingId 展示資料指定的代表刊登，不由前端推算
+ * @property {string[]} listingIds 平台刊登 ID
+ * @property {string[]} platforms 平台來源顯示名稱，並非正式支援平台範圍
+ * @property {string} firstDiscoveredAt 首次成功擷取時間（含時區）
+ * @property {string} inspectedAt 最近成功擷取時間（含時區）
+ * @property {RiskLevel} risk 已提供的整體風險；前端不自行分級
+ * @property {{latitude:number,longitude:number,precision:string}|null} coordinates 無有效座標時為 null
+ *
+ * @typedef {Object} PlatformListing
+ * @property {string} id 刊登 ID，與房源 ID 不同
+ * @property {string} propertyId
+ * @property {string} platformId 展示平台識別值
+ * @property {string} platform 顯示名稱
+ * @property {string|null} sourceId 平台來源識別值
+ * @property {string|null} sourceUrl
+ * @property {string} firstDiscoveredAt 該刊登首次成功時間，不取代整併房源首次發現時間
+ * @property {RiskLevel} risk 已提供的個別風險
+ *
+ * @typedef {Object} InspectionRecord
+ * @property {string} id 每次擷取的紀錄 ID
+ * @property {string} propertyId
+ * @property {string} listingId
+ * @property {string} runId
+ * @property {string} capturedAt
+ * @property {'SUCCESS'|'FAILED'} captureStatus
+ * @property {'first'|'changed'|'unchanged'|'not_comparable'} changeStatus Mock 已指定，不比較價格或推論下架
+ * @property {boolean} isChanged 僅已確認異動為 true
+ * @property {string} evidenceId 僅能關聯該次紀錄的存證
+ *
+ * @typedef {Object} PropertyQuery
+ * @property {string} [keyword]
+ * @property {string} [platform] 目前相容顯示名稱；正式參數待確認
+ * @property {string} [city]
+ * @property {string} [district]
+ * @property {RiskLevel|RiskLevel[]} [risk]
+ * @property {string} [startDate] 臺灣當地日期 YYYY-MM-DD，含當日
+ * @property {string} [endDate]
+ * @property {boolean} [recentOnly] 內部 Mock 參數，非核定 API 名稱
+ * @property {'newest'|'oldest'|'name'|'firstDiscovered'} [sort]
+ * @property {number} [page]
+ * @property {number} [pageSize]
+ *
+ * Run: id/platformId/status/startedAt/endedAt/acquiredCount；排程獨立且可為 null。
+ * Evidence: id/inspectionRecordId/listingId/propertyId/capturedAt/snapshot/files。
+ * files.screenshot、files.html: { available, canDownload, url, missingReason }。
+ * 統計回應：期間、計數單位、指標、分母、趨勢、縣市、刊登分布；只由 provider 回傳。
+ * API 路徑、正式參數、報表格式、權限及各判定規則均仍待確認。
+ */
