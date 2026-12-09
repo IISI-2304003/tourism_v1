@@ -1,4 +1,5 @@
-import { properties, platformListings, inspectionRecords, runs, systemState } from './inspectionDataset.js'
+import { platformListings, inspectionRecords, runs, systemState } from './inspectionDataset.js'
+import { countyGroup } from '../domain/counties.js'
 import { platformOptions, MOCK_METADATA } from './referenceData.js'
 import { selectProperties } from './inspectionQueries.js'
 import { getTaiwanPeriods, taiwanDate, formatTaiwanDateTime } from '../utils/dateTime.js'
@@ -17,7 +18,15 @@ function getMonthWindows({ startDate, endDate }) {
     return { month: `${first.getUTCMonth() + 1}月`, yearMonth: taiwanDate(first).slice(0, 7), startDate: taiwanDate(first), endDate: taiwanDate(last) }
   })
 }
-const countByCity = items => [...new Set(items.map(item => item.city || '無法判斷縣市'))].map(city => ({ city, count: items.filter(item => (item.city || '無法判斷縣市') === city).length, color: '#18b99f', unit: '個' })).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city, 'zh-Hant'))
+function countByCity(items) {
+  const counts = new Map()
+  for (const item of items) {
+    const city = countyGroup(item.city)
+    counts.set(city, (counts.get(city) ?? 0) + 1)
+  }
+  return [...counts].map(([city, count]) => ({ city, count, color: '#18b99f', unit: '個' }))
+    .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city, 'zh-Hant'))
+}
 
 // 僅在 Mock provider 中模擬後端聚合；不計算風險、不整併刊登、不推論異動。
 export async function getStatisticsMock(query = {}) {

@@ -1,9 +1,13 @@
-import { reactive, ref, shallowRef } from 'vue'
+import { computed, reactive, ref, shallowRef } from 'vue'
 import { validateInspectionDates } from '@/features/inspections/query'
 
 export function useStatisticsSearch(service, periods) {
   const defaults = { preset: 'sixMonths', platform: '', city: '', district: '', risk: '', startDate: '', endDate: '' }
   const filters = reactive({ ...defaults })
+  const draftPeriod = computed(() => periods.value?.[filters.preset] ?? {
+    startDate: filters.startDate,
+    endDate: filters.endDate,
+  })
   const result = shallowRef(null)
   const loading = ref(false)
   const error = ref('')
@@ -42,14 +46,14 @@ export function useStatisticsSearch(service, periods) {
 
   function search() {
     if (loading.value || !periods.value) return
-    const { preset, startDate, endDate, ...conditions } = filters
-    const dates = periods.value[preset] ?? { startDate, endDate }
+    const { platform, city, district, risk } = filters
+    const dates = draftPeriod.value
     const missing = !dates.startDate ? 'startDate' : !dates.endDate ? 'endDate' : null
     dateError.value = missing
       ? { field: missing, message: '請填寫完整的統計起訖日期。' }
       : validateInspectionDates(dates, periods.value.today)
     if (dateError.value) return
-    return execute({ ...conditions, ...dates })
+    return execute({ platform, city, district, risk, ...dates })
   }
 
   function receiveRoute(query = {}) {
@@ -75,7 +79,7 @@ export function useStatisticsSearch(service, periods) {
   }
 
   async function exportReport() {
-    if (!appliedQuery || loading.value || exporting.value) return
+    if (!appliedQuery || loading.value || error.value || exporting.value) return
     const query = { ...appliedQuery }
     const exportedResult = result.value
     exporting.value = true
@@ -89,5 +93,5 @@ export function useStatisticsSearch(service, periods) {
     }
   }
 
-  return { filters, result, loading, error, dateError, exporting, exportNotice, search, reset, retry, receiveRoute, exportReport, cancel }
+  return { filters, draftPeriod, result, loading, error, dateError, exporting, exportNotice, search, reset, retry, receiveRoute, exportReport, cancel }
 }

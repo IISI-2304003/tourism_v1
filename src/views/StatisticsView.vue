@@ -19,9 +19,15 @@ const locations = ref([])
 const initializing = ref(false)
 const initializationError = ref('')
 const state = useStatisticsSearch(createStatisticsService(), periods)
-const { filters, result, loading, error, dateError, exporting, exportNotice } = state
+const { filters, draftPeriod, result, loading, error, dateError, exporting, exportNotice } = state
 const busy = computed(() => initializing.value || loading.value)
 const districts = computed(() => locations.value.find(item => item.name === filters.city)?.districts ?? [])
+const pendingPeriod = computed(() => {
+  if (!periods.value || filters.preset === 'custom') return null
+  const { startDate, endDate } = draftPeriod.value
+  const applied = result.value?.period
+  return startDate !== applied?.startDate || endDate !== applied?.endDate ? draftPeriod.value : null
+})
 const metricDefinitions = [
   { id: 'suspected', label: '疑似房源數', icon: 'search', tone: 'blue' },
   { id: 'highRisk', label: '高風險房源數', icon: 'shield', tone: 'red' },
@@ -32,16 +38,24 @@ const metrics = computed(() => metricDefinitions.map(metric => ({
   ...metric, value: result.value.metrics[metric.id].toLocaleString(), unit: result.value.units[metric.id],
 })))
 let mounted = true
+let pendingCityLocation = null
+const expandCities = ref(false)
 
 async function locateCityDistribution(succeeded) {
-  if (!succeeded || route.hash !== '#city-suspected-distribution') return
+  const target = pendingCityLocation
+  if (!succeeded || !target || target !== route.fullPath) return
+  expandCities.value = true
   await nextTick()
+  if (!mounted || pendingCityLocation !== target || route.fullPath !== target) return
+  pendingCityLocation = null
   const section = document.getElementById('city-suspected-distribution')
   section?.focus({ preventScroll: true })
   section?.scrollIntoView({ block: 'start', behavior: 'instant' })
 }
 
 async function receiveRoute() {
+  expandCities.value = false
+  pendingCityLocation = route.hash === '#city-suspected-distribution' ? route.fullPath : null
   await locateCityDistribution(await state.receiveRoute(route.query))
 }
 
@@ -73,8 +87,19 @@ function changePeriod() {
 
 function search() {
   const request = state.search()
+  if (request) clearCountyNavigation()
   if (dateError.value) document.getElementById(`statistics-${dateError.value.field}`)?.focus()
   return request
+}
+
+function clearCountyNavigation() {
+  pendingCityLocation = null
+  expandCities.value = false
+}
+
+function reset() {
+  clearCountyNavigation()
+  return state.reset()
 }
 
 async function retry() {
@@ -122,9 +147,9 @@ onBeforeUnmount(() => { mounted = false; state.cancel() })
             </select>
           </label>
           <div class="statistics-actions">
-            <button type="button" class="button button--reset" @click="state.reset">重設</button>
+            <button type="button" class="button button--reset" @click="reset">重設</button>
             <button type="submit" class="button button--query"><AppIcon name="search" />查詢</button>
-            <button type="button" class="button button--export" :disabled="!result || exporting" @click="state.exportReport">
+            <button type="button" class="button button--export" :disabled="!result || !!error || exporting" @click="state.exportReport">
               <span aria-hidden="true">↓</span>{{ exporting ? '處理中…' : '匯出報表' }}
             </button>
           </div>
@@ -139,19 +164,22 @@ onBeforeUnmount(() => { mounted = false; state.cancel() })
             </label>
           </div>
         </fieldset>
+        <p v-if="pendingPeriod" class="pending-period" role="status">
+          待查詢期間 {{ pendingPeriod.startDate.replaceAll('-', '/') }}～{{ pendingPeriod.endDate.replaceAll('-', '/') }}
+        </p>
         <p v-if="dateError" id="statistics-date-error" class="statistics-error" role="alert">{{ dateError.message.replaceAll('巡查', '統計') }}</p>
         <p v-if="result?.export?.available === false" class="export-status" role="status">{{ exportNotice || `暫未開放匯出。 ${result.export.reason}` }}</p>
         <p v-else-if="exportNotice" class="export-status" role="status">{{ exportNotice }}</p>
       </form>
       <p v-if="busy" class="statistics-message" role="status">正在載入統計資料…</p>
       <div v-if="initializationError || error" class="statistics-message statistics-error" role="alert">
-        {{ initializationError || error }}<span v-if="result"> 以下保留上次成功的統計結果。</span>
+        {{ initializationError || error }}
         <button type="button" class="button button--reset" :disabled="busy" @click="retry">重新載入</button>
       </div>
-      <section v-if="result" aria-label="已套用的統計結果" :aria-busy="busy">
+      <section v-if="result && !loading && !error && !initializationError" aria-label="已套用的統計結果">
         <p class="applied-period" role="status">統計期間 {{ result.period.startDate.replaceAll('-', '/') }}～{{ result.period.endDate.replaceAll('-', '/') }}</p>
         <MetricsGrid class="statistics-metrics" :metrics="metrics" />
-        <StatisticsCharts :result="result" />
+        <StatisticsCharts :result="result" :expand-cities="expandCities" />
       </section>
     </main>
   </AppShell>
@@ -173,8 +201,8 @@ select, input { width: 100%; min-width: 0; min-height: 2.3rem; padding: 0.35rem 
 .statistics-message { margin: 0.8rem 0; font-size: 0.9rem; }
 .statistics-error { color: var(--color-danger); font-size: 0.9rem; }
 .statistics-error .button { margin-left: 0.4rem; }
-.export-status, .applied-period { color: var(--color-text-muted); font-size: var(--font-size-min); }
-.export-status { margin: 0.65rem 0 0; }
+.export-status, .applied-period, .pending-period { color: var(--color-text-muted); font-size: var(--font-size-min); }
+.export-status, .pending-period { margin: 0.65rem 0 0; }
 .applied-period { display: inline-block; margin: 0.65rem 0 0.45rem; padding: 0.2rem 0.45rem; border-radius: 0.25rem; background: rgb(255 255 255 / 94%); }
 .statistics-metrics { margin-bottom: 1rem; }
 .statistics-metrics :deep(.metric-card__icon--orange) { color: #c5610d; background: #fff0e1; }

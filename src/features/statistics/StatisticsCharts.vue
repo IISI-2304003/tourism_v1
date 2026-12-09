@@ -4,16 +4,17 @@ import { RISK_LABELS } from '@/domain/inspectionContracts'
 import { useEChart } from '@/features/dashboard/composables/useEChart'
 import StatisticsRanking from './StatisticsRanking.vue'
 
-const props = defineProps({ result: { type: Object, required: true } })
+const props = defineProps({ result: { type: Object, required: true }, expandCities: Boolean })
 const riskColors = { high: '#df303b', medium: '#f29a13', low: '#169c52', unassessed: '#758194' }
 const riskRows = computed(() => props.result.riskDistribution.map(row => ({
   ...row, name: RISK_LABELS[row.level], color: riskColors[row.level],
 })))
-const cityRows = computed(() => props.result.cityRanking.map(row => ({ ...row, name: row.city })))
+const cityRows = computed(() => props.result.counties.map(row => ({ ...row, name: row.city })))
 const platformMarks = { booking: 'B.', airbnb: '▲', agoda: '●' }
 const platformRows = computed(() => props.result.platformStats.map(row => ({
   ...row, name: row.platform, mark: platformMarks[row.platformId],
 })))
+const percentageLabel = value => Number.isFinite(value) ? `${value.toFixed(2)}%` : '—'
 const trendOption = computed(() => {
   const trend = props.result.trend
   const spansYears = new Set(trend.map(row => row.yearMonth.slice(0, 4))).size > 1
@@ -37,7 +38,7 @@ const riskOption = computed(() => ({
   aria: { enabled: true },
   tooltip: {
     trigger: 'item', confine: true, renderMode: 'richText', textStyle: { fontSize: 12 },
-    formatter: ({ name, value, dataIndex }) => `${name}  ${value} 個（${riskRows.value[dataIndex].percentage?.toFixed(2) ?? '—'}%）`,
+    formatter: ({ name, value, dataIndex }) => `${name}  ${value} 個（${percentageLabel(riskRows.value[dataIndex].percentage)}）`,
   },
   series: [{
     type: 'pie', radius: ['58%', '86%'], label: { show: false }, labelLine: { show: false },
@@ -71,13 +72,14 @@ const { chartElement: riskElement } = useEChart(riskOption)
             <i :style="{ backgroundColor: row.color }" aria-hidden="true" />
             <span>{{ row.name }}</span>
             <strong>{{ row.count.toLocaleString() }} 個</strong>
-            <span>（{{ row.percentage?.toFixed(2) }}%）</span>
+            <span>（{{ percentageLabel(row.percentage) }}）</span>
           </li>
         </ul>
       </div>
       <p v-if="!result.denominators.properties" class="statistics-empty" role="status">無符合條件的資料</p>
     </section>
-    <StatisticsRanking id="city-suspected-distribution" title="各縣市疑似房源分布" :rows="cityRows" noun="縣市" unit="個" />
+    <StatisticsRanking id="city-suspected-distribution" title="各縣市疑似房源分布" :rows="cityRows" noun="縣市" unit="個"
+      :initially-expanded="expandCities" :unknown-row="result.unknownCounty" scroll-expanded />
     <StatisticsRanking id="platform-suspected-distribution" title="各平台疑似房源刊登統計" :rows="platformRows" noun="平台" :unit="result.units.platformStats" :denominator="result.denominators.publications" />
   </div>
 </template>

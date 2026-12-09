@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { getStatisticsMock } from '../src/mocks/statistics.js'
 
 // 使用本機既有 Chrome 與 Node 24 的 WebSocket，不新增瀏覽器或套件。
 const browserPath = process.env.STAGE4_BROWSER || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -76,6 +77,8 @@ try {
         if (globalThis.__invalidHotspots) payload.hotspots = [{ propertyId: 'invalid', latitude: 91, longitude: 121 }];
         return payload;
       },` : `async query(query) {
+        globalThis.__statisticsRequests = (globalThis.__statisticsRequests ?? 0) + 1;
+        globalThis.__statisticsQuery = { ...query };
         await new Promise(resolve => setTimeout(resolve, 180));
         if (globalThis.__failStatistics) throw new Error('測試統計查詢失敗');
         return getStatisticsMock(query);
@@ -108,6 +111,23 @@ try {
     input.dispatchEvent(new Event(input.type === 'date' ? 'input' : 'change', { bubbles: true }));
   })()`)
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`)
+  async function pointerClick(selector) {
+    const point = await evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(selector)});
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const rect = button.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })()`)
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 })
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 })
+  }
+  async function pickMonth() {
+    await evaluate("document.getElementById('statistics-period').focus()")
+    const key = { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }
+    await command('Input.dispatchKeyEvent', { type: 'keyDown', ...key })
+    await command('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
+    await waitFor("document.getElementById('statistics-period').value === 'month'")
+  }
   const statsReady = () => waitFor("document.querySelectorAll('.statistics-metrics .metric-card').length === 4 && !document.querySelector('.statistics fieldset').disabled")
   const patrolReady = () => waitFor("document.querySelector('.filter-fields') && !document.querySelector('.filter-fields').disabled")
   const metrics = () => evaluate("[...document.querySelectorAll('.metric-card__value')].map(item => item.textContent.trim())")
@@ -119,6 +139,71 @@ try {
   assert.equal(await evaluate("document.querySelector('.nav-link--active').textContent.trim()"), '統計分析')
   assert.equal(await evaluate("document.getElementById('statistics-period').value"), 'sixMonths')
   assert.deepEqual(await metrics(), ['15個', '5個', '15個', '72筆'])
+  async function assertStatistics(query) {
+    const expected = await getStatisticsMock(query)
+    await statsReady()
+    assert.deepEqual(await evaluate('globalThis.__statisticsQuery'), {
+      platform: '', city: '', district: '', risk: '', ...query, ...expected.period,
+    })
+    assert.deepEqual(await metrics(), Object.entries(expected.metrics).map(([key, value]) => `${value.toLocaleString()}${expected.units[key]}`))
+    assert.equal(await evaluate("document.querySelector('.applied-period').textContent.trim()"),
+      `統計期間 ${expected.period.startDate.replaceAll('-', '/')}～${expected.period.endDate.replaceAll('-', '/')}`)
+    const chartData = await evaluate(`(async () => {
+      const url = performance.getEntriesByType('resource').find(item => item.name.includes('/echarts_core.js'))?.name;
+      const { getInstanceByDom } = await import(url);
+      const read = selector => getInstanceByDom(document.querySelector(selector)).getOption();
+      return {
+        months: read('.trend-chart').xAxis[0].data,
+        trend: read('.trend-chart').series[0].data,
+        risk: read('.risk-chart').series[0].data.map(row => row.value),
+        cities: [...document.querySelectorAll('#city-suspected-distribution li')].map(row => Number.parseInt(row.querySelector('.ranking-count').textContent)).filter(Boolean),
+        platforms: [...document.querySelectorAll('#platform-suspected-distribution li')].map(row => Number.parseInt(row.querySelector('.ranking-count').textContent)),
+      };
+    })()`)
+    assert.deepEqual(chartData, {
+      months: expected.trend.map(row => row.month), trend: expected.trend.map(row => row.count),
+      risk: expected.riskDistribution.map(row => row.count),
+      cities: expected.cityRanking.slice(0, 5).map(row => row.count),
+      platforms: expected.platformStats.map(row => row.count).sort((a, b) => b - a),
+    })
+  }
+  await pickMonth()
+  assert.deepEqual(await metrics(), ['15個', '5個', '15個', '72筆'])
+  assert.match(await evaluate("document.querySelector('.pending-period').textContent"), /2026\/12\/01～2026\/12\/03/)
+  assert.match(await evaluate("document.querySelector('.applied-period').textContent"), /2026\/07\/01～2026\/12\/03/)
+  await pointerClick('.statistics-actions .button--query')
+  const month = { startDate: '2026-12-01', endDate: '2026-12-03' }
+  await assertStatistics(month)
+  assert.equal(await evaluate("document.querySelector('.pending-period')"), null)
+  assert.deepEqual(await metrics(), ['15個', '5個', '2個', '32筆'])
+  await choose('statistics-city', '臺北市')
+  await pointerClick('.statistics-actions .button--query')
+  await assertStatistics({ ...month, city: '臺北市' })
+  await choose('statistics-platform', 'Booking.com')
+  await pointerClick('.statistics-actions .button--query')
+  await assertStatistics({ ...month, city: '臺北市', platform: 'Booking.com' })
+  await choose('statistics-period', 'custom')
+  await choose('statistics-startDate', '2026-11-01')
+  await choose('statistics-endDate', '2026-11-30')
+  await choose('statistics-city', '')
+  await choose('statistics-platform', '')
+  await pointerClick('.statistics-actions .button--query')
+  await assertStatistics({ startDate: '2026-11-01', endDate: '2026-11-30' })
+  await pointerClick('.statistics-actions .button--reset')
+  await assertStatistics({})
+  const countyList = '#city-suspected-distribution'
+  const countyRows = () => evaluate("document.querySelectorAll('#city-suspected-distribution li').length")
+  const toggleCounties = () => click('#city-suspected-distribution .ranking-toggle')
+  assert.equal(await countyRows(), 5)
+  const beforeExpansion = await metrics()
+  const requestsBeforeExpansion = await evaluate('globalThis.__statisticsRequests')
+  await toggleCounties()
+  await waitFor("document.querySelectorAll('#city-suspected-distribution li').length === 22")
+  assert.deepEqual(await metrics(), beforeExpansion)
+  assert.ok(await evaluate("[...document.querySelectorAll('#city-suspected-distribution .ranking-count')].some(row => row.textContent.trim() === '0 個')"))
+  await toggleCounties()
+  assert.equal(await countyRows(), 5)
+  assert.equal(await evaluate('globalThis.__statisticsRequests'), requestsBeforeExpansion)
   assert.ok(await noInstagram())
   await waitFor("document.querySelectorAll('.statistics-charts canvas').length === 2")
   assert.equal(await evaluate("document.querySelectorAll('.risk-layout li').length"), 4)
@@ -154,8 +239,9 @@ try {
   await choose('statistics-risk', 'high')
   await click('.button--query')
   await waitFor("document.querySelector('.statistics-message')?.textContent.includes('正在載入')")
-  await waitFor("document.querySelector('.statistics-error')?.textContent.includes('保留上次成功')")
-  assert.equal((await metrics())[0], '15個')
+  await waitFor("document.querySelector('.statistics-error')?.textContent.includes('測試統計查詢失敗')")
+  assert.deepEqual(await metrics(), [])
+  assert.ok(await evaluate("document.querySelector('.button--export').disabled"))
   await evaluate('globalThis.__failStatistics = false')
   await click('.statistics-error button')
   await statsReady()
@@ -170,6 +256,15 @@ try {
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'))
     assert.deepEqual(await evaluate(smallFonts), [])
     await screenshot(`statistics-${width}.png`)
+    if (width !== 900) {
+      await toggleCounties()
+      await waitFor("document.querySelectorAll('#city-suspected-distribution li').length === 22")
+      await evaluate(`document.querySelector('${countyList}').scrollIntoView({block:'end',behavior:'instant'})`)
+      assert.ok(await evaluate("document.querySelector('.ranking-scroll').scrollHeight > document.querySelector('.ranking-scroll').clientHeight"))
+      assert.deepEqual(await metrics(), beforeExpansion)
+      await screenshot(`counties-${width}.png`)
+      await toggleCounties()
+    }
   }
 
   await open('/')
@@ -192,10 +287,17 @@ try {
   await click('.dashboard__summary a[href*="statistics"]')
   await statsReady()
   await waitFor("location.hash === '#city-suspected-distribution' && document.activeElement.id === 'city-suspected-distribution' && scrollY > 0")
+  assert.equal(await countyRows(), 22)
+  for (const field of ['city', 'platform', 'district', 'risk']) assert.equal(await evaluate(`document.getElementById('statistics-${field}').value`), '')
   assert.equal(await evaluate("document.getElementById('statistics-period').value"), 'month')
   assert.ok(await evaluate("document.querySelector('.applied-period').textContent.includes('2026/12/01～2026/12/03')"))
   const statisticsCounts = await evaluate("[...document.querySelectorAll('#city-suspected-distribution li')].map(row => [row.querySelector('.ranking-name').textContent.trim(), parseInt(row.querySelector('.ranking-count').textContent)])")
-  assert.deepEqual(statisticsCounts.slice(0, 5), homepageCounts)
+  assert.deepEqual(statisticsCounts.slice(0, homepageCounts.length), homepageCounts)
+  assert.deepEqual((await metrics()).slice(0, 2), dashboardMetrics.slice(1, 3))
+  await click('.nav-link[href="/statistics"]')
+  await statsReady()
+  assert.equal(await countyRows(), 5)
+  assert.equal(await evaluate("document.getElementById('statistics-period').value"), 'sixMonths')
   for (const [index, [city, count]] of homepageCounts.entries()) {
     await open('/')
     await waitFor("document.querySelector('.ranking__row')")
@@ -203,6 +305,8 @@ try {
     await patrolReady()
     assert.equal(await evaluate("document.getElementById('inspection-city').value"), city)
     assert.equal(await evaluate("document.getElementById('inspection-risk').value"), 'high-medium')
+    assert.equal(await evaluate("document.getElementById('inspection-start').value"), '2026-12-01')
+    assert.equal(await evaluate("document.getElementById('inspection-end').value"), '2026-12-03')
     assert.equal(await evaluate("Number(document.querySelector('.results-title strong').textContent)"), count)
     assert.ok(await noInstagram())
   }
@@ -219,6 +323,8 @@ try {
   await patrolReady()
   assert.ok(await evaluate("document.getElementById('inspection-recent').checked"))
   assert.equal(await evaluate("document.getElementById('inspection-sort').value"), 'firstDiscovered')
+  assert.equal(await evaluate("document.getElementById('inspection-risk').value"), 'high-medium')
+  for (const field of ['start', 'end']) assert.equal(await evaluate(`document.getElementById('inspection-${field}').value`), '')
   assert.deepEqual(interceptionErrors, [])
   assert.deepEqual(runtimeErrors, [])
   console.log('PASS: 統計導覽、查詢/重設/日期/空結果/故障重試/匯出提示、圖表母數、各尺寸、首頁跨頁與統計定位')

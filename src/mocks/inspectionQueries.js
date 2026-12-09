@@ -3,7 +3,7 @@ import { locations, platformOptions, MOCK_METADATA } from './referenceData.js'
 import { propertyRiskFixture } from './inspectionRisk.js'
 import { publicationBasicInfoFixtures } from './inspectionDetailFixtures.js'
 import { getTaiwanPeriods, taiwanDate } from '../utils/dateTime.js'
-import { CONFIRMED_INSPECTION_CHANGES } from '../domain/inspectionContracts.js'
+import { CONFIRMED_INSPECTION_CHANGES, COUNT_UNITS } from '../domain/inspectionContracts.js'
 
 const copy = value => structuredClone(value)
 const inDates = (value, start, end) => (!start || taiwanDate(value) >= start) && (!end || taiwanDate(value) <= end)
@@ -76,5 +76,5 @@ export const inspectionsMock = {
 }
 export async function getExecutionRunsMock({ date = getTaiwanPeriods(MOCK_METADATA.asOf).today, status = '' } = {}) {
   const items = runs.filter(run => (!date || taiwanDate(run.startedAt) === date) && (!status || run.status === status)).sort((a, b) => b.startedAt.localeCompare(a.startedAt) || a.id.localeCompare(b.id))
-  return copy({ items, total: items.length, unit: '筆', metadata: MOCK_METADATA })
+  return copy({ items, total: items.length, unit: COUNT_UNITS.run, metadata: MOCK_METADATA })
 }

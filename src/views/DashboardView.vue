@@ -35,7 +35,7 @@ const { data, loading, error, isEmpty, reload } = useDashboard()
           </div>
           <div class="dashboard__side">
             <div class="dashboard__summary">
-              <CityRanking :items="data.cityRanking.slice(0, 5)" :month="data.periods?.month" />
+              <CityRanking :items="data.cityRanking" :month="data.periods?.month" />
               <RecentListings :items="data.recentListings" />
             </div>
             <InspectionTrend :items="data.inspectionTrend" />

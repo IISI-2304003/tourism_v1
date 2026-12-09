@@ -1,5 +1,5 @@
 /** 前端內部顯示契約；非正式後端 DTO、平台範圍或判定規則。 */
-export const COUNT_UNITS = Object.freeze({ property: '個', publication: '筆', inspection: '筆', run: '筆' })
+export const COUNT_UNITS = Object.freeze({ property: '個', publication: '筆', inspection: '筆', run: '次' })
 export const RISK_LABELS = Object.freeze({ high: '高風險', medium: '中風險', low: '低風險', unassessed: '未評估' })
 export const COMPARISON_STATUSES = Object.freeze(['match', 'partial', 'mismatch', 'unavailable'])
 export const LISTING_STATUS_LABELS = Object.freeze({ listed: '刊登中', removed: '已下架', unavailable: '無法取得' })
@@ -109,7 +109,7 @@ export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行
  * @typedef {Object} ExecutionRunResult
  * @property {ExecutionRun[]} items
  * @property {number} total
- * @property {'筆'} unit
+ * @property {'次'} unit
  *
  * @typedef {Object} DashboardHotspot
  * @property {string} propertyId 整併房源 ID

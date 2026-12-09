@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { completeCountyRanking } from '../src/domain/counties.js'
 import { ref } from 'vue'
 import { useStatisticsSearch } from '../src/features/statistics/useStatisticsSearch.js'
 import { getTaiwanPeriods } from '../src/utils/dateTime.js'
@@ -69,7 +71,7 @@ test('自訂期間按月涵蓋所有資料，首頁及各縣市巡查數一致',
   assert.equal(monthly.units.platformStats, '筆')
 })
 
-test('查詢成功才套用完整回應，失敗保留結果，匯出使用最後成功條件', async () => {
+test('查詢成功才套用完整回應，失敗時停用匯出，成功時使用最後套用條件', async () => {
   const requests = []
   let fail = false
   let exportQuery
@@ -95,13 +97,15 @@ test('查詢成功才套用完整回應，失敗保留結果，匯出使用最�
   assert.equal(state.result.value, saved)
   assert.equal(state.error.value, '測試查詢失敗')
   await state.exportReport()
-  assert.deepEqual(exportQuery, saved.appliedQuery)
-  assert.match(state.exportNotice.value, /尚待確認/)
+  assert.equal(exportQuery, undefined)
   fail = false
   state.filters.risk = 'high'
   await state.retry()
   assert.equal(state.result.value.appliedQuery.risk, 'low')
   assert.equal(state.result.value.metrics.highRisk, 0)
+  await state.exportReport()
+  assert.deepEqual(exportQuery, state.result.value.appliedQuery)
+  assert.match(state.exportNotice.value, /尚待確認/)
   await state.reset()
   assert.deepEqual(state.result.value, saved)
   await state.receiveRoute(periods.month)
@@ -113,4 +117,17 @@ test('查詢成功才套用完整回應，失敗保留結果，匯出使用最�
   assert.equal(state.dateError.value.field, 'endDate')
   assert.equal(requests.length, count)
   assert.deepEqual(state.result.value.period, periods.month)
+})
+
+test('補齊 22 縣市及零值，未知縣市另列並保留總數', async () => {
+  const { counties, unknownCounty } = completeCountyRanking([
+    { city: '臺北市', count: 3 }, { city: '嘉義市', count: 3 },
+    { city: '無法判斷縣市', count: 2 }, { city: '未知資料', count: 1 },
+  ])
+  const boundaries = JSON.parse(await readFile('public/data/taiwan-counties.geojson', 'utf8'))
+  assert.deepEqual(new Set(counties.map(row => row.city)), new Set(boundaries.features.map(item => item.properties.COUNTYNAME)))
+  assert.equal(counties.length, 22)
+  assert.equal(counties.filter(row => row.count === 0).length, 20)
+  assert.equal(counties.reduce((sum, row) => sum + row.count, unknownCounty.count), 9)
+  assert.equal(unknownCounty.city, '無法判斷縣市')
 })

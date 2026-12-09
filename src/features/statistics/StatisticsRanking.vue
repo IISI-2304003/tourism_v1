@@ -8,12 +8,16 @@ const props = defineProps({
   noun: { type: String, required: true },
   unit: { type: String, required: true },
   denominator: { type: Number, default: null },
+  initiallyExpanded: Boolean,
+  scrollExpanded: Boolean,
+  unknownRow: { type: Object, default: null },
 })
-const expanded = ref(false)
+const expanded = ref(props.initiallyExpanded)
 const ranked = computed(() => [...props.rows].sort((a, b) => b.count - a.count))
 const visible = computed(() => expanded.value ? ranked.value : ranked.value.slice(0, 5))
 const maximum = computed(() => Math.max(1, ...props.rows.map(row => row.count)))
-watch(() => props.rows, () => { expanded.value = false })
+const hasPositiveRows = computed(() => props.rows.some(row => row.count > 0))
+watch([() => props.rows, () => props.initiallyExpanded], () => { expanded.value = props.initiallyExpanded })
 </script>
 
 <template>
@@ -23,14 +27,17 @@ watch(() => props.rows, () => { expanded.value = false })
       <span v-if="denominator !== null">刊登母數 {{ denominator.toLocaleString() }} 筆</span>
       <span v-else>整併房源（個）</span>
     </header>
-    <ul v-if="visible.length" :id="`${id}-rows`">
+    <ul v-show="visible.length && (expanded || hasPositiveRows)" :id="`${id}-rows`"
+      :class="{ 'ranking-scroll': expanded && scrollExpanded }" :tabindex="expanded && scrollExpanded ? 0 : undefined"
+      :aria-label="title">
       <li v-for="row in visible" :key="row.name">
         <span class="ranking-name"><b v-if="row.mark" :style="{ '--platform-color': row.color }" aria-hidden="true">{{ row.mark }}</b>{{ row.name }}</span>
         <span class="ranking-track" aria-hidden="true"><i :style="{ width: `${row.count / maximum * 100}%`, backgroundColor: row.color }" /></span>
-        <span class="ranking-count">{{ row.count.toLocaleString() }} {{ unit }}<span v-if="row.percentage != null">（{{ row.percentage.toFixed(2) }}%）</span></span>
+        <span class="ranking-count">{{ row.count.toLocaleString() }} {{ unit }}<span v-if="Number.isFinite(row.percentage)">（{{ row.percentage.toFixed(2) }}%）</span></span>
       </li>
     </ul>
-    <p v-else class="statistics-empty" role="status">無符合條件的資料</p>
+    <p v-if="!hasPositiveRows && !unknownRow?.count" class="statistics-empty" role="status">無符合條件的資料</p>
+    <p v-if="unknownRow?.count" class="unknown-county">{{ unknownRow.city }} {{ unknownRow.count.toLocaleString() }} {{ unit }}</p>
     <button v-if="rows.length > 5" type="button" class="ranking-toggle" :aria-controls="`${id}-rows`" :aria-expanded="expanded" @click="expanded = !expanded">
       {{ expanded ? `收合${noun}` : `查看全部${noun}` }} <span aria-hidden="true">{{ expanded ? '↑' : '→' }}</span>
     </button>
@@ -39,6 +46,8 @@ watch(() => props.rows, () => { expanded.value = false })
 
 <style scoped lang="scss">
 .ranking-card { display: flex; flex-direction: column; }
+.ranking-scroll { max-height: 18rem; overflow-y: auto; padding-inline-end: 0.4rem; }
+.unknown-county { color: var(--color-text-muted); font-size: 0.9rem; }
 ul { display: grid; gap: 0.65rem; padding: 0; margin: 1rem 0; list-style: none; }
 li { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; min-height: 1.65rem; font-size: 0.9rem; }
 .ranking-name { display: flex; align-items: center; gap: 0.45rem; overflow-wrap: anywhere; }
