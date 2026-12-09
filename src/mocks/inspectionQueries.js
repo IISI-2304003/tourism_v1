@@ -3,6 +3,7 @@ import { locations, platformOptions, MOCK_METADATA } from './referenceData.js'
 import { propertyRiskFixture } from './inspectionRisk.js'
 import { publicationBasicInfoFixtures } from './inspectionDetailFixtures.js'
 import { getTaiwanPeriods, taiwanDate } from '../utils/dateTime.js'
+import { CONFIRMED_INSPECTION_CHANGES } from '../domain/inspectionContracts.js'
 
 const copy = value => structuredClone(value)
 const inDates = (value, start, end) => (!start || taiwanDate(value) >= start) && (!end || taiwanDate(value) <= end)
@@ -55,7 +56,10 @@ export const inspectionsMock = {
   async platforms() { return platformOptions.map(item => item.name) },
   async locations() { return copy(locations) },
   async history({ propertyId, platform = '', changesOnly = false } = {}) {
-    const items = inspectionRecords.filter(record => record.propertyId === propertyId && (!platform || record.platform === platform) && (!changesOnly || record.isChanged)).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt) || a.id.localeCompare(b.id))
+    const items = inspectionRecords.filter(record => record.propertyId === propertyId &&
+      (!platform || record.platform === platform) &&
+      (!changesOnly || (!record.isFirstDiscovery && record.changeKinds.some(kind => CONFIRMED_INSPECTION_CHANGES.includes(kind)))),
+    ).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt) || a.id.localeCompare(b.id))
     return copy({ items, total: items.length, unit: '筆', metadata: MOCK_METADATA })
   },
   async evidenceForRecord(recordId) {

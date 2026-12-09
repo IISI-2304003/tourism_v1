@@ -89,9 +89,9 @@ async function copyCoordinates() {
 .acquisition { padding: 0.85rem 1rem; border-radius: 0.7rem; color: #263b43; background: #e1eff0; }
 .acquisition h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 .acquisition ul { display: flex; flex-wrap: wrap; gap: 0.45rem 1.15rem; margin: 0; padding: 0; list-style: none; }
-.acquisition li { display: flex; align-items: center; gap: 0.35rem; color: #546475; font-size: 0.9rem; }
+.acquisition li { display: flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%; color: #546475; font-size: 0.9rem; overflow-wrap: anywhere; }
 .acquisition .acquisition__obtained { color: #146c49; }
-.acquisition__icon { display: inline-grid; width: 1rem; height: 1rem; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: var(--font-size-min); line-height: 1; }
+.acquisition__icon { display: inline-grid; flex: none; width: 1rem; height: 1rem; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: var(--font-size-min); line-height: 1; }
 .basic-info dl { margin: 0.45rem 0 0; }
 .basic-info__row { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr); align-items: center; gap: 0.65rem; min-height: 2.6rem; padding: 0.45rem 0; border-bottom: 1px solid #e5eded; }
 dt { color: #44524f; }
@@ -100,7 +100,7 @@ dd { margin: 0; color: #1c2454; font-weight: 500; overflow-wrap: anywhere; white
 .coordinates__copy { min-height: 2rem; margin-inline-start: auto; padding: 0.15rem 0.55rem; border: 1px solid #b7cece; border-radius: 0.4rem; background: transparent; color: var(--color-primary-700); font: inherit; font-size: var(--font-size-min); cursor: pointer; }
 .coordinates__message { width: 100%; color: var(--color-text-muted); font-size: var(--font-size-min); }
 .coordinates__message:empty { margin: -0.25rem 0 0; }
-@media (max-width: 47.99rem) {
+@media (max-width: 768px) {
   .basic-info { padding-inline: 1.25rem; }
   .basic-info__row { font-size: 0.95rem; grid-template-columns: 6.35rem minmax(0, 1fr); }
 }

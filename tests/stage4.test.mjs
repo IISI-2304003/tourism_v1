@@ -16,16 +16,16 @@ const statistics = createStatisticsService()
 test('Instagram 展示範圍移除，保留其他來源所有原始 ID 及雙向關聯', async () => {
   assert.deepEqual(platformOptions.map(item => item.id), ['booking', 'airbnb', 'agoda'])
   assert.deepEqual(await inspections.platforms(), ['Booking.com', 'Airbnb', 'Agoda'])
-  assert.deepEqual([properties.length, platformListings.length, inspectionRecords.length, runs.length, evidences.length], [20, 24, 72, 53, 72])
+  assert.deepEqual([properties.length, platformListings.length, inspectionRecords.length, runs.length, evidences.length], [20, 24, 73, 54, 73])
   const omitted = new Set(['listing-8', 'listing-12', 'listing-20', 'listing-24'])
   assert.deepEqual(properties.map(item => item.id), Array.from({ length: 24 }, (_, i) => `listing-${i + 1}`).filter(id => !omitted.has(id)))
   assert.doesNotMatch(JSON.stringify([properties, platformListings, inspectionRecords, runs, evidences]), /instagram/i)
   for (const publication of platformListings) {
     assert.ok(properties.find(item => item.id === publication.propertyId)?.listingIds.includes(publication.id))
-    assert.equal(inspectionRecords.filter(record => record.listingId === publication.id).length, 3)
+    assert.equal(inspectionRecords.filter(record => record.listingId === publication.id && record.captureStatus === 'SUCCESS').length, 3)
   }
   for (const run of runs) {
-    assert.equal(run.acquiredCount, inspectionRecords.filter(record => record.runId === run.id).length)
+    assert.equal(run.acquiredCount, inspectionRecords.filter(record => record.runId === run.id && record.captureStatus === 'SUCCESS').length)
   }
   for (const evidence of evidences) {
     assert.equal(inspectionRecords.find(record => record.id === evidence.inspectionRecordId)?.evidenceId, evidence.id)

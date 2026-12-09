@@ -18,13 +18,31 @@ export const publicationBasicInfoFixtures = {
     floorUnit: '3 樓',
   },
 }
-export const recordSnapshotOverrides = {
-  'inspection-1-1-1': { price: 'NT$2,600～6,500' },
-  'inspection-1-1-2': { price: 'NT$2,600～6,500' },
+// 同刊登三次巡查皆為同住宿日期、房型與入住人數的報價。
+const bookingQuote = { priceUnit: '晚', mockStayKey: '2026-12-20｜雙人房｜2 人｜1 晚' }
+const earlierQuote = { ...bookingQuote, price: 'NT$2,600～6,500', phone: '0912990000' }
+export const recordFixtures = {
+  'inspection-1-1-1': { snapshot: earlierQuote },
+  'inspection-1-1-2': { snapshot: earlierQuote, changeKinds: ['unchanged'] },
+  'inspection-1-1-3': {
+    snapshot: bookingQuote,
+    changeKinds: ['price', 'data'],
+    changeDescription: '同一刊登、相同住宿條件的價格更新，聯絡電話亦有變更。',
+  },
+  'inspection-1-2-2': {
+    listingStatus: 'removed', snapshot: { name: null, price: null },
+    changeKinds: ['listing_status'], changeDescription: '本次取得平台明確顯示刊登已移除的頁面。',
+  },
+  'inspection-1-2-3': {
+    changeKinds: ['listing_status'], changeDescription: '同一刊登由已下架恢復為有效刊登頁面。',
+  },
+  'inspection-5-1-4': {
+    captureStatus: 'FAILED', listingStatus: 'unavailable',
+    snapshot: { name: null, address: null, phone: null, price: null },
+    changeDescription: '本次連線逾時，無法確認刊登狀態。',
+  },
 }
-export const recordDisplayOverrides = {
-  'inspection-1-1-3': { changeLabel: '價格異動', changeKind: 'price', changeDescription: '測試資料指定：相同住宿條件之價格異動。' },
-}
+export const extraRecordTimes = { 'publication-5-1': '2026-12-02T14:00:00+08:00' }
 export const evidenceFileFixtures = {
   'inspection-1-1-2': {
     screenshot: { available: true, canPreview: true, canDownload: true, url: `${base}mock-evidence/inspection-1-1-2.png`, fileName: 'MOCK-inspection-1-1-2.png', mimeType: 'image/png', missingReason: null },

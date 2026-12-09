@@ -1,5 +1,5 @@
 import { locations, platformCatalog, platformOptions, MOCK_METADATA } from './referenceData.js'
-import { publicationOverrides, recordSnapshotOverrides, recordDisplayOverrides, evidenceFileFixtures } from './inspectionDetailFixtures.js'
+import { publicationOverrides, recordFixtures, extraRecordTimes, evidenceFileFixtures } from './inspectionDetailFixtures.js'
 import { createMockRegistry, propertyRiskFixture, publicationRiskFixture } from './inspectionRisk.js'
 
 // 明確指定的合成資料，不代表真實平台房源、座標、整併或風險判定。
@@ -56,22 +56,24 @@ names.forEach((name, index) => {
     }
     platformListings.push(publication)
     activePublications.push(publication)
-    capturedTimes.forEach((capturedAt, step) => {
+    const extraTime = extraRecordTimes[listingId]
+    const attempts = extraTime ? [...capturedTimes, extraTime] : capturedTimes
+    attempts.forEach((capturedAt, step) => {
       const recordId = `inspection-${index + 1}-${sourceIndex + 1}-${step + 1}`
       const runId = `run-${platform.id}-${capturedAt.slice(0, 10)}-${step + 1}`
-      const changeStatus = step === 0 ? (sourceIndex ? 'not_comparable' : 'first') : step === 2 && index % 2 === 0 ? 'changed' : 'unchanged'
-      const snapshot = { name: publication.name, platform: publication.platform, sourceUrl: publication.sourceUrl, address: publication.address, phone: publication.phone, price: publication.price, ...recordSnapshotOverrides[recordId] }
+      const { snapshot: snapshotOverride, captureStatus = 'SUCCESS', listingStatus = 'listed',
+        changeKinds = ['not_comparable'], changeDescription = null } = recordFixtures[recordId] ?? {}
+      const snapshot = { name: publication.name, platform: publication.platform, sourceUrl: publication.sourceUrl, address: publication.address, phone: publication.phone, price: publication.price, ...snapshotOverride }
       const record = {
         id: recordId, propertyId: id, listingId, platformId: platform.id, platform: platform.name, runId, capturedAt,
-        captureStatus: 'SUCCESS', listingStatus: 'listed', changeStatus, isChanged: changeStatus === 'changed',
-        changeDescription: changeStatus === 'changed' ? '模擬資料已指定之欄位異動，非前端比較。' : null,
-        evidenceId: `evidence-${recordId}`, snapshot: structuredClone(snapshot), ...recordDisplayOverrides[recordId],
+        captureStatus, listingStatus, changeKinds: [...changeKinds], changeDescription,
+        evidenceId: `evidence-${recordId}`, snapshot: structuredClone(snapshot),
       }
       inspectionRecords.push(record)
       propertyRecords.push(record)
       evidences.push({
         id: `evidence-${recordId}`, inspectionRecordId: recordId, propertyId: id, listingId, capturedAt,
-        captureStatus: 'SUCCESS', snapshot: structuredClone(snapshot), isMock: true,
+        captureStatus, snapshot: structuredClone(snapshot), isMock: true,
         files: {
           screenshot: { available: false, canDownload: false, url: null, missingReason: '此展示快照未附歷史截圖。' },
           html: { available: false, canDownload: false, url: null, missingReason: '此展示快照未附原始 HTML。' },
@@ -80,15 +82,15 @@ names.forEach((name, index) => {
       })
     })
   })
-  // 這組固定展示資料的紀錄均為成功擷取。
   propertyRecords.sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
-  const first = propertyRecords[0]
-  const latest = propertyRecords.at(-1)
+  const successfulRecords = propertyRecords.filter(record => record.captureStatus === 'SUCCESS')
+  const first = successfulRecords[0]
+  const latest = successfulRecords.at(-1)
   for (const record of propertyRecords) {
     record.isFirstDiscovery = record === first
     record.isLatest = record === latest
   }
-  first.changeStatus = 'first'
+  first.changeKinds = ['first']
   const representative = activePublications.find(item => item.id === latest.listingId)
   const { name: representativeName, platform, address, phone, roomTypes, price, sourceUrl, image, images, assessedAt } = representative
   const { level: risk, summary: riskReason } = propertyRiskFixture(id)
@@ -114,6 +116,7 @@ for (const publication of platformListings) {
 export const runs = [...new Set(inspectionRecords.map(record => record.runId))].map(id => {
   const records = inspectionRecords.filter(record => record.runId === id)
   const timestamps = records.map(record => record.capturedAt).sort()
-  return { id, platformId: records[0].platformId, platform: records[0].platform, status: 'COMPLETED', startedAt: timestamps[0], endedAt: new Date(new Date(timestamps.at(-1)).getTime() + 60_000).toISOString(), acquiredCount: records.length }
+  const acquiredCount = records.filter(record => record.captureStatus === 'SUCCESS').length
+  return { id, platformId: records[0].platformId, platform: records[0].platform, status: acquiredCount ? 'COMPLETED' : 'FAILED', startedAt: timestamps[0], endedAt: new Date(new Date(timestamps.at(-1)).getTime() + 60_000).toISOString(), acquiredCount }
 })
 export const systemState = { updatedAt: MOCK_METADATA.asOf, schedule: null, nextRunAt: null, status: 'mock', statusLabel: '展示資料（未連接後端）' }

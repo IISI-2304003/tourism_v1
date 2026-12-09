@@ -115,7 +115,7 @@ test('詳情相容欄位、多來源、缺件、深拷貝及紀錄篩選', async
   assert.ok(!again.publications[0].roomTypes.includes('MUTATED'))
   assert.notEqual(again.publications[0].riskComparison.comparisons[0].status, 'MUTATED')
   const history = await inspections.history({ propertyId: detail.id, changesOnly: true })
-  assert.ok(history.items.length > 0 && history.items.every(item => item.isChanged && item.changeStatus === 'changed'))
+  assert.deepEqual(history.items.map(item => item.id), ['inspection-1-1-3', 'inspection-1-2-3', 'inspection-1-2-2'])
   const evidence = await inspections.evidence(history.items[0].evidenceId)
   assert.equal(evidence.inspectionRecordId, history.items[0].id)
   assert.equal(evidence.files.html.canDownload, false)

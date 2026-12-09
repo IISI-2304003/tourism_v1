@@ -2,6 +2,12 @@
 export const COUNT_UNITS = Object.freeze({ property: '個', publication: '筆', inspection: '筆', run: '筆' })
 export const RISK_LABELS = Object.freeze({ high: '高風險', medium: '中風險', low: '低風險', unassessed: '未評估' })
 export const COMPARISON_STATUSES = Object.freeze(['match', 'partial', 'mismatch', 'unavailable'])
+export const LISTING_STATUS_LABELS = Object.freeze({ listed: '刊登中', removed: '已下架', unavailable: '無法取得' })
+export const INSPECTION_CHANGE_LABELS = Object.freeze({
+  first: '首次發現', price: '價格異動', data: '資料異動', listing_status: '刊登狀態異動',
+  unchanged: '無異動', not_comparable: '無法比較',
+})
+export const CONFIRMED_INSPECTION_CHANGES = Object.freeze(['price', 'data', 'listing_status'])
 export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行中', COMPLETED: '已完成', FAILED: '失敗', CANCELLED: '已取消' })
 
 /**
@@ -70,8 +76,12 @@ export const RUN_LABELS = Object.freeze({ PENDING: '待執行', RUNNING: '執行
  * @property {string} runId
  * @property {string} capturedAt
  * @property {'SUCCESS'|'FAILED'} captureStatus
- * @property {'first'|'changed'|'unchanged'|'not_comparable'} changeStatus Mock 已指定，不比較價格或推論下架
- * @property {boolean} isChanged 僅已確認異動為 true
+ * @property {'listed'|'removed'|'unavailable'} listingStatus 本次刊登狀態
+ * @property {Array<'first'|'price'|'data'|'listing_status'|'unchanged'|'not_comparable'>} changeKinds 已提供的異動標籤
+ * @property {boolean} isFirstDiscovery 整併房源全歷史首次成功擷取
+ * @property {boolean} isLatest 整併房源全歷史最新成功擷取
+ * @property {string|null} changeDescription 已提供的異動說明
+ * @property {{name:string|null,platform:string,sourceUrl:string|null,address:string|null,phone:string|null,price:string|null,priceUnit?:string|null}} snapshot 當次擷取資料；價格文字保留已知幣別
  * @property {string} evidenceId 僅能關聯該次紀錄的存證
  *
  * @typedef {Object} PropertyQuery

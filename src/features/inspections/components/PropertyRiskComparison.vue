@@ -187,7 +187,7 @@ a.candidate-action:hover { background: var(--color-primary-100); }
 .empty-state { padding: 0.95rem; border: 1px dashed #ccd9d6; border-radius: 0.5rem; text-align: center; color: var(--color-text-muted); font-size: 0.9rem; }
 .assessment-notice { display: flex; align-items: center; gap: 0.65rem; margin-top: 1.25rem; padding: 0.75rem; border-radius: 0.45rem; background: #e8f0ff; font-size: 0.9rem; }
 .info-icon { display: grid; place-items: center; flex: none; width: 1.15rem; height: 1.15rem; border: 1px solid currentColor; border-radius: 50%; color: #075bc7; font-weight: 700; }
-@media (max-width: 47.99rem) {
+@media (max-width: 768px) {
   .risk-comparison { padding-inline: 1.25rem; }
   .comparison-row { grid-template-columns: minmax(0, 1fr) auto; }
   .comparison-value { grid-column: 1; grid-row: 2; padding-inline-start: 2.1rem; }

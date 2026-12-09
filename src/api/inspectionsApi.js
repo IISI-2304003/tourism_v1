@@ -14,7 +14,8 @@ export const inspectionsApi = {
   detail: unconfigured,
   platforms: unconfigured,
   locations: unconfigured,
-  // 內部服務入口；正式歷程與存證端點／下載授權待確認。
+  // 歷程回應轉成 InspectionRecord，保留後端指定的 changeKinds、全歷史標籤及當次價格快照。
+  // 正式歷程與存證端點／下載授權待確認。
   history: unconfigured,
   evidence: unconfigured,
   // 必須由當次巡查紀錄ID取得存證，不以其他刊登或時間的檔案替代。
